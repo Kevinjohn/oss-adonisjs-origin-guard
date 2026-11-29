@@ -19,19 +19,26 @@ import type { PublicOrigin } from './types.ts'
  * ```
  */
 export function parseOrigins(list: string): string[] {
-  return parseOriginList(list)
+  return parseOriginEntries(list.split(','), {
+    wildcard: 'CORS requires explicit origins when credentials are enabled',
+    invalid: (position) =>
+      `Invalid CORS origin at position ${position}: expected a bare HTTP(S) origin`,
+  })
 }
 
-export function parseOriginList(list: string, errorPrefix = ''): string[] {
-  return list
-    .split(',')
+export function parseOriginEntries(
+  entries: readonly string[],
+  messages: {
+    wildcard: string
+    invalid: (position: number) => string
+  }
+): string[] {
+  return entries
     .map((origin, index) => ({ origin: origin.trim(), position: index + 1 }))
     .filter(({ origin }) => Boolean(origin))
     .map(({ origin, position }) => {
       if (origin === '*') {
-        throw new InvalidArgumentsException(
-          `${errorPrefix}CORS requires explicit origins when credentials are enabled`
-        )
+        throw new InvalidArgumentsException(messages.wildcard)
       }
       let parsed: URL | undefined
       try {
@@ -48,9 +55,7 @@ export function parseOriginList(list: string, errorPrefix = ''): string[] {
         parsed.search ||
         parsed.hash
       ) {
-        throw new InvalidArgumentsException(
-          `${errorPrefix}Invalid CORS origin at position ${position}: expected a bare HTTP(S) origin`
-        )
+        throw new InvalidArgumentsException(messages.invalid(position))
       }
       return parsed.origin
     })

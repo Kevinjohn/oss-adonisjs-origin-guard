@@ -1,5 +1,11 @@
 # @kevinjohn/adonisjs-origin-guard
 
+[![checks](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/actions/workflows/checks.yml)
+[![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933)](package.json)
+[![AdonisJS 7](https://img.shields.io/badge/AdonisJS-7-5a45ff)](https://adonisjs.com)
+
+> Pre-release. Installed from GitHub releases; not on npm.
+
 Origin handling for an AdonisJS 7 application behind a browser:
 
 - parse and validate the origins an application trusts;
@@ -43,7 +49,8 @@ to change when the next release ships.
 Set `ORIGIN_GUARD_PUBLIC_ORIGIN` to the canonical public origin of your application, such as
 `https://app.example`. For local development and tests, you can use HTTP on `localhost`, `127.0.0.1`
 or `[::1]` with the application's port. Set `ORIGIN_GUARD_ALLOWED_ORIGINS` only if additional
-origins should be allowed to write. Use a comma-separated list of trusted HTTP(S) origins.
+origins should be allowed to write. `defineConfig` accepts either a comma-separated string or an
+array of trusted HTTP(S) origin strings for `allowedOrigins`.
 
 The generated config reads your application's environment settings:
 
@@ -78,10 +85,13 @@ The origin-check middleware lets `GET`, `HEAD` and `OPTIONS` through. For every 
 | No or empty `Origin`, any other or no `Sec-Fetch-Site`      | refused  |
 | Any other `Origin`, including `null`, whatever else is sent | refused  |
 
-A refusal answers `403` with `{ "error": "Cross-site request rejected." }` and the rest of the
-stack does not run. `Origin` is compared as sent: nothing is normalised, and `Host` and the request
-protocol are never consulted. `isTrustedUnsafeOrigin(headers, config)` is the same decision as a
-function.
+A refusal throws `E_ORIGIN_GUARD_REJECTED` (`OriginGuardRejectedException`, status `403`) and the
+rest of the stack does not run. Its default `handle()` method responds with `403` and
+`{ "error": "Cross-site request rejected." }`; Inertia or Edge applications can catch
+`E_ORIGIN_GUARD_REJECTED` in their HTTP exception handler to customise the response. If
+`config/origin_guard.ts` is missing, the middleware throws `RuntimeException`. `Origin` is compared
+as sent: nothing is normalised, and `Host` and the request protocol are never consulted.
+`isTrustedUnsafeOrigin(headers, config)` is the same decision as a function.
 
 Turn off Shield's token-based CSRF if this middleware replaces it. A client that sends neither header,
 such as a script using a bare HTTP library, must send `Origin`.
