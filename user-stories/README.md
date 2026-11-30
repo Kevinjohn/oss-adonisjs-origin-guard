@@ -1,6 +1,6 @@
 # User story catalogue
 
-Describes the package entry points, host integration, boot checks and request decisions in the unreleased source.
+Describes the package entry points, host integration, boot checks and request decisions at v0.5.0 (`d69505b`).
 
 ## Index
 

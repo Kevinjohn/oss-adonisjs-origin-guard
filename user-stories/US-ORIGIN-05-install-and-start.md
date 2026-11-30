@@ -4,7 +4,7 @@ As an application developer, I want Ace to install the origin-check middleware a
 
 **Status:** Operator.
 **Access:** Developer who controls the host's installation and configuration.
-**Entry:** Install a tarball built from the current source, then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
+**Entry:** Install the [v0.5.0 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
 **Documentation:** [Installation and host settings](../README.md#install).
 **Source:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [middleware](../src/origin_guard_middleware.ts).
 **Coverage:** [Scratch application and startup tests](../tests/configure.spec.ts) and [packed consumer checks](../bin/smoke_packed_package.sh).
@@ -19,9 +19,9 @@ As an application developer, I want Ace to install the origin-check middleware a
 
 - Installation requires Node 24+ and AdonisJS core 7. The Ace configure command uses the host's assembler to create `config/origin_guard.ts`, add environment schema entries and register the lazy server middleware.
 - If the host assembler is missing, configure logs an installation instruction, exits with code 1 and performs no codemods. Other import or codemod failures propagate; earlier completed changes are not rolled back.
-- Rerunning the command preserves host edits to the config and existing environment values without duplicating generated entries. The hook places the middleware at the start of the server stack on the first run.
-- `defineConfig` also rejects an unsupported `environment` or a non-string `allowedOrigins`; it validates the environment, then public origin, then allowlist. The application loads the config at boot, including for console processes that boot the app. An invalid configured origin causes `InvalidArgumentsException` before startup completes. Errors name the config key and withhold the rejected value. The operator corrects the setting and retries.
-- With valid settings, POSTs with the public origin or a listed origin reach the fixture handler. A foreign origin receives 403 without reaching the handler. [US-ORIGIN-01](US-ORIGIN-01-refuse-cross-site-writes.md) describes the full request decision.
+- Rerunning configure preserves an existing config and existing environment assignments. On either run, a setting already assigned in either `.env` or `.env.example` skips placeholder insertion for that setting in both files. The middleware is registered at the start of the server stack on the first run.
+- `defineConfig` also rejects a non-object options input, an unsupported `environment`, or `allowedOrigins` other than a string or an array of strings. It checks the input object and environment, then validates the public origin and allowlist. The application loads the config at boot, including for console processes that boot the app. An invalid configured origin causes `InvalidArgumentsException` before startup completes. Errors name the config key and withhold the rejected value. The operator corrects the setting and retries.
+- With valid settings, a write with the public origin or a listed origin continues through the remaining server stack. A write with a foreign origin throws the middleware rejection exception and receives 403 by default. [US-ORIGIN-01](US-ORIGIN-01-refuse-cross-site-writes.md) describes the full request decision.
 
 ## User flow
 
@@ -31,13 +31,14 @@ flowchart TD
     K -->|No| L["Correct the setup error and retry"]
     L --> A
     K -->|Yes| S["Set the public origin and any additional trusted origins"]
-    S --> B{"Settings valid at boot?"}
+    S --> T["Start the web or console process"]
+    T --> B{"Settings valid at boot?"}
     B -->|No| C["Read the configuration error"]
     C --> S
-    B -->|Yes| D["Start the web or console process"]
+    B -->|Yes| D["Finish booting the web or console process"]
     D -->|Web request| E{"Request admitted by origin check?"}
     E -->|Yes| F["Request reaches remaining stack"]
-    E -->|No| G["Receive 403"]
+    E -->|No| G["Write is refused; default response is 403"]
 ```
 
 ## Code flow
@@ -51,9 +52,9 @@ flowchart TD
     C -->|Failure| W["Error propagates; earlier changes may remain"]
     C --> E["Host sets public origin and optional allowlist"]
     E --> I["AdonisJS loads config/origin_guard.ts during app.boot()"]
-    I --> V["Env.create validates the environment schema"]
-    V -->|Returns| B["defineConfig validates publicOrigin and allowedOrigins"]
-    V -->|Throws| X["App boot fails"]
+    I --> V["The config imports the host environment module"]
+    V -->|Settings available| B["defineConfig checks options shape, environment, publicOrigin and allowedOrigins in order"]
+    V -->|Environment loading fails| X["App boot fails"]
     B -->|Throws| X
     B -->|Returns| S["Config stores the validated settings"]
     S -->|Console| P["Console process starts"]
@@ -62,4 +63,4 @@ flowchart TD
     M --> R["OriginGuardMiddleware.handle applies US-ORIGIN-01"]
 ```
 
-**Code references:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [boot fixture](../tests/fixtures/application/boot.ts), [request flow](US-ORIGIN-01-refuse-cross-site-writes.md#code-flow).
+**Code references:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [host boot contract](../DECISIONS.md), [middleware constructor](../src/origin_guard_middleware.ts), [request flow](US-ORIGIN-01-refuse-cross-site-writes.md#code-flow).
