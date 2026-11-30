@@ -2,8 +2,8 @@
 export interface OriginGuardOptions {
   /** The application's canonical public origin. */
   publicOrigin: string
-  /** Additional origins as a comma-separated list. */
-  allowedOrigins?: string
+  /** Additional origins as a comma-separated string or array of origin strings. */
+  allowedOrigins?: string | readonly string[]
   /** The application's runtime environment, which determines the HTTPS policy. */
   environment: 'production' | 'development' | 'test'
 }

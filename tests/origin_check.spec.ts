@@ -4,7 +4,12 @@ import { HttpContextFactory, RequestFactory } from '@adonisjs/core/factories/htt
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { Config } from '@adonisjs/core/config'
-import { isTrustedUnsafeOrigin } from '../index.ts'
+import { RuntimeException } from '@adonisjs/core/exceptions'
+import {
+  E_ORIGIN_GUARD_REJECTED,
+  type OriginGuardRejectedException,
+  isTrustedUnsafeOrigin,
+} from '../index.ts'
 import OriginGuardMiddleware from '../src/origin_guard_middleware.ts'
 
 const config = {
@@ -101,12 +106,12 @@ test.group('isTrustedUnsafeOrigin', () => {
 test.group('OriginGuardMiddleware', () => {
   const middleware = new OriginGuardMiddleware(new Config({ origin_guard: config }))
 
-  test('refuses a write when configuration is absent', async ({ assert }) => {
-    const ctx = makeRequestContext('POST', { 'sec-fetch-site': 'same-origin' })
-    await new OriginGuardMiddleware(new Config({})).handle(ctx, async () => {
-      assert.fail('Unexpectedly reached the handler without configuration')
-    })
-    assert.equal(ctx.response.getStatus(), 403)
+  test('throws RuntimeException when configuration is absent', ({ assert }) => {
+    assert.throws(
+      () => new OriginGuardMiddleware(new Config({})),
+      RuntimeException,
+      'Missing config/origin_guard.ts configuration'
+    )
   })
 
   test('POST {name}')
@@ -114,11 +119,23 @@ test.group('OriginGuardMiddleware', () => {
     .run(async ({ assert }, { headers, trusted }) => {
       const ctx = makeRequestContext('POST', headers)
       let reached = false
-      await middleware.handle(ctx, async () => {
-        reached = true
-      })
-      assert.equal(reached, trusted)
-      if (!trusted) {
+      if (trusted) {
+        await middleware.handle(ctx, async () => {
+          reached = true
+        })
+        assert.isTrue(reached)
+      } else {
+        const error = await middleware
+          .handle(ctx, async () => {
+            reached = true
+          })
+          .catch((caught: unknown) => caught)
+        assert.isFalse(reached)
+        assert.instanceOf(error, E_ORIGIN_GUARD_REJECTED)
+        const rejected = error as OriginGuardRejectedException
+        assert.equal(rejected.status, 403)
+        assert.equal(rejected.code, 'E_ORIGIN_GUARD_REJECTED')
+        await rejected.handle(rejected, ctx)
         assert.equal(ctx.response.getStatus(), 403)
         assert.deepEqual(ctx.response.getBody(), {
           error: 'Cross-site request rejected.',
@@ -144,10 +161,13 @@ test.group('OriginGuardMiddleware', () => {
     .run(async ({ assert }, method) => {
       const ctx = makeRequestContext(method, { origin: 'https://lexcorp.example' })
       let reached = false
-      await middleware.handle(ctx, async () => {
-        reached = true
-      })
+      await assert.rejects(
+        () =>
+          middleware.handle(ctx, async () => {
+            reached = true
+          }),
+        E_ORIGIN_GUARD_REJECTED
+      )
       assert.isFalse(reached)
-      assert.equal(ctx.response.getStatus(), 403)
     })
 })

@@ -12,7 +12,7 @@ const fixtureRoot = new URL('./fixtures/application/', import.meta.url)
 const nodeModules = fileURLToPath(new URL('../node_modules/', import.meta.url))
 const loader = import.meta.resolve('@poppinss/ts-exec')
 
-const refusal = { status: 403, body: '{"error":"Cross-site request rejected."}' }
+const refusal = { status: 403, body: 'Cross-site request rejected.' }
 const reached = { status: 200, body: 'handler reached' }
 
 function prepareApplication(appPath: string) {
@@ -180,7 +180,7 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     assert.notInclude(result.stdout, 'HTTP_START_REACHED')
     assert.include(
       result.stderr,
-      'config/origin_guard.ts allowedOrigins: Invalid CORS origin at position 1'
+      'config/origin_guard.ts allowedOrigins has an invalid origin at position 1'
     )
     assert.notInclude(result.stderr, 'dummy-secret')
   })
@@ -191,7 +191,7 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     assert.notInclude(result.stdout, 'HTTP_START_REACHED')
     assert.include(
       result.stderr,
-      'config/origin_guard.ts allowedOrigins: CORS requires explicit origins'
+      'config/origin_guard.ts allowedOrigins does not allow wildcard origins'
     )
   })
 

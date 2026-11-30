@@ -1,10 +1,11 @@
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
-import { parseOriginList, resolvePublicOrigin } from './origins.ts'
+import { parseOriginEntries, resolvePublicOrigin } from './origins.ts'
 import type { OriginGuardConfig, OriginGuardOptions } from './types.ts'
 
 /**
  * Validates the host's write origins when AdonisJS loads `config/origin_guard.ts`.
- * The public origin must be canonical. A comma-separated allowlist is optional.
+ * The public origin must be canonical. Additional allowed origins may be passed as a
+ * comma-separated string or an array of origin strings.
  *
  * @example
  * ```ts
@@ -19,6 +20,10 @@ import type { OriginGuardConfig, OriginGuardOptions } from './types.ts'
  * ```
  */
 export function defineConfig(options: OriginGuardOptions): OriginGuardConfig {
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
+    throw new InvalidArgumentsException('config/origin_guard.ts options must be an object')
+  }
+
   const { publicOrigin, allowedOrigins = '', environment } = options
   if (!['development', 'production', 'test'].includes(environment)) {
     throw new InvalidArgumentsException(
@@ -31,11 +36,27 @@ export function defineConfig(options: OriginGuardOptions): OriginGuardConfig {
     environment,
     'config/origin_guard.ts publicOrigin'
   )
-  if (typeof allowedOrigins !== 'string') {
-    throw new InvalidArgumentsException('config/origin_guard.ts allowedOrigins must be a string')
+
+  let entries: readonly string[]
+  if (typeof allowedOrigins === 'string') {
+    entries = allowedOrigins.split(',')
+  } else if (
+    Array.isArray(allowedOrigins) &&
+    allowedOrigins.every((entry) => typeof entry === 'string')
+  ) {
+    entries = allowedOrigins
+  } else {
+    throw new InvalidArgumentsException(
+      'config/origin_guard.ts allowedOrigins must be a string or an array of strings'
+    )
   }
+
   return {
     publicOrigin: origin,
-    allowedOrigins: parseOriginList(allowedOrigins, 'config/origin_guard.ts allowedOrigins: '),
+    allowedOrigins: parseOriginEntries(entries, {
+      wildcard: 'config/origin_guard.ts allowedOrigins does not allow wildcard origins',
+      invalid: (position) =>
+        `config/origin_guard.ts allowedOrigins has an invalid origin at position ${position}: expected a bare HTTP(S) origin`,
+    }),
   }
 }

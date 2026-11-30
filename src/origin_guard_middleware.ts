@@ -2,31 +2,38 @@ import { inject } from '@adonisjs/core'
 // The container uses this class at runtime through emitted decorator metadata.
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { Config } from '@adonisjs/core/config'
+import { RuntimeException } from '@adonisjs/core/exceptions'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
+import { E_ORIGIN_GUARD_REJECTED } from './errors.ts'
 import { isTrustedUnsafeOrigin } from './origin_check.ts'
 import type { OriginGuardConfig } from './types.ts'
 
 /** Refuses unsafe requests whose headers do not establish a trusted write origin. */
 @inject()
 export default class OriginGuardMiddleware {
-  #config: OriginGuardConfig | undefined
+  #config: OriginGuardConfig
 
   constructor(config: Config) {
-    this.#config = config.get<OriginGuardConfig>('origin_guard')
+    const resolved = config.get<OriginGuardConfig>('origin_guard')
+    if (!resolved) {
+      throw new RuntimeException(
+        'Missing config/origin_guard.ts configuration. Run "node ace configure @kevinjohn/adonisjs-origin-guard" or export defineConfig(...) from config/origin_guard.ts'
+      )
+    }
+    this.#config = resolved
   }
 
-  async handle({ request, response }: HttpContext, next: NextFn) {
+  async handle({ request }: HttpContext, next: NextFn) {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return next()
 
     if (
-      !this.#config ||
       !isTrustedUnsafeOrigin(
         { origin: request.header('origin'), fetchSite: request.header('sec-fetch-site') },
         this.#config
       )
     ) {
-      return response.forbidden({ error: 'Cross-site request rejected.' })
+      throw new E_ORIGIN_GUARD_REJECTED()
     }
     return next()
   }

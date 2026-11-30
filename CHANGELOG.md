@@ -7,16 +7,28 @@
 - Removed `createOriginGuard` and `createOriginCheck`. Use the package-root `defineConfig` in
   `config/origin_guard.ts` and register the server middleware from
   `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware`.
-- `defineConfig` takes a required `publicOrigin`, an optional comma-separated `allowedOrigins`
-  list and an explicit `environment` (`development`, `production` or `test`). The app supplies
-  the public origin explicitly. The package never infers it from request headers or grants
-  default trust to additional origins.
+- `defineConfig` takes a required `publicOrigin`, an optional `allowedOrigins` (comma-separated
+  string or array of origin strings) and an explicit `environment` (`development`, `production` or
+  `test`). The app supplies the public origin explicitly. The package never infers it from request
+  headers or grants default trust to additional origins.
 - Origin settings now validate eagerly whenever AdonisJS boots the application, including web
   and console processes. Previously, eager validation followed the host's HTTP kernel preload
   and could be scoped to web boot. Set valid values for Ace commands that boot the app, too.
-- The request decision and standalone helpers are unchanged. `GET`, `HEAD` and `OPTIONS` still
-  pass through, and rejected writes still return `403` with
-  `{ "error": "Cross-site request rejected." }`.
+- `OriginGuardMiddleware` now throws `RuntimeException` when `config/origin_guard.ts` is missing
+  instead of returning `403`, and throws a typed `E_ORIGIN_GUARD_REJECTED` (`OriginGuardRejectedException`,
+  status `403`) on rejected cross-site writes so applications (for example Inertia or Edge apps)
+  can intercept it in their HTTP exception handler. Its default `handle()` method continues to
+  respond with `403` and `{ "error": "Cross-site request rejected." }`.
+- `GET`, `HEAD` and `OPTIONS` still pass through, and the standalone helpers (`parseOrigins`,
+  `resolvePublicOrigin`, `isTrustedUnsafeOrigin`, `isPrivatePeer`) are unchanged.
+
+### Changed
+
+- `defineConfig` now guards against non-object `options` with `InvalidArgumentsException` and uses
+  origin-guard wording (instead of CORS wording) in `config/origin_guard.ts` validation errors.
+- Add `pnpm release` script, standard README badges and pre-release notice, and community health
+  files (`SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue templates, PR template, and
+  `FUNDING.yml`).
 
 ### Install and adopt
 
@@ -28,26 +40,16 @@
   prepends the middleware to the server stack. It adds blank placeholders to existing `.env` and
   `.env.example` files only for keys absent from both. Fill in the public origin and any additional
   write origins before booting the app. The scaffold passes `NODE_ENV` as `environment`.
-- Capacity Lens and the Starter Examples remain on the released v0.4.0 tarball until they
-  choose to update their pins after the next release.
-- For the manual Capacity Lens migration, add `apps/backend/config/origin_guard.ts` and call
-  `defineConfig` with
-  `publicOrigin: publicOrigin.origin` from `#config/public_origin`,
-  `allowedOrigins: corsOrigins.join(',')` using `corsOrigins` from `#config/cors`, and
-  `environment: env.get('NODE_ENV')` with `env` from `#start/env`. These inputs reuse
-  `CAPACITYLENS_PUBLIC_URL` or `APP_URL` and the CORS or development origins. This migration
-  needs no `ORIGIN_GUARD_*` settings or Ace configure step.
-- Register the middleware manually in Capacity Lens to preserve its position. Replace the local
-  import in `apps/backend/start/kernel.ts` with
-  `() => import('@kevinjohn/adonisjs-origin-guard/origin_guard_middleware')` in the existing
-  server-stack slot after security headers. Remove the factory wrapper at
-  `apps/backend/app/middleware/origin_guard_middleware.ts` and keep a single registration.
-- The API, Hypermedia, Inertia React and Inertia Vue Starter Examples use the standalone
-  `resolvePublicOrigin` helper. Their pin update requires no Origin Guard config, Ace configure
-  step or middleware change.
+- Existing applications on v0.4.0 that used the retired middleware factory can migrate manually by
+  adding `config/origin_guard.ts` with `defineConfig({ publicOrigin, allowedOrigins, environment })`,
+  replacing the local middleware import in `start/kernel.ts` with
+  `() => import('@kevinjohn/adonisjs-origin-guard/origin_guard_middleware')`, and removing the old
+  factory wrapper.
+- Applications that use only the standalone `resolvePublicOrigin` helper (such as the API,
+  Hypermedia, Inertia React and Inertia Vue Starter Examples) require no Origin Guard config, Ace
+  configure step or middleware change.
 
-See [Consumer adoption](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/blob/8d3a782f587a11ef69a7a7e6b007e6ae284ecba7/DECISIONS.md#consumer-adoption)
-for the integration details.
+See [Consumer adoption](./DECISIONS.md#consumer-adoption) for the integration details.
 
 ### Maintenance
 
