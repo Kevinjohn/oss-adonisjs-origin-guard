@@ -19,9 +19,10 @@ As an application operator, I want a comma-separated list of trusted origins val
 - Config errors for wildcards and invalid entries name `config/origin_guard.ts allowedOrigins`.
 - Each entry is returned in the serialized form a browser sends in `Origin` (for example a trailing `/` is dropped and the host is lower-cased).
 - `*` throws `InvalidArgumentsException` with `CORS requires explicit origins when credentials are enabled`.
-- An entry that does not parse as an HTTP(S) URL, or that after WHATWG parsing has credentials, a path other than `/`, a non-empty query or a non-empty fragment, throws `InvalidArgumentsException` with `Invalid CORS origin at position <n>: expected a bare HTTP(S) origin`. The rejected value is omitted from diagnostics. The host corrects the setting and retries; the documented startup wiring requires a restart.
-- Accepted spellings are returned as `URL.origin`, so host case, default ports and a trailing root slash are normalized by WHATWG URL parsing before validation and return.
-- Unlike the public-origin validator, the list parser has no environment argument and accepts HTTP as well as HTTPS. The host selects which origins it trusts.
+- Each entry must have a literal HTTP(S) scheme followed by an authority and an optional root slash. The parser rejects user information, other paths, query and fragment delimiters, and malformed URLs. Standalone parsing throws `InvalidArgumentsException` with `Invalid CORS origin at position <n>: expected a bare HTTP(S) origin`. The rejected value is omitted from diagnostics.
+- The parser validates the bare syntax before WHATWG URL parsing. The returned `URL.origin` normalizes host case, default ports and a trailing root slash.
+- `defineConfig` requires HTTPS for every additional origin in production. The error names the setting and one-based entry position. Development and test accept HTTP additional origins.
+- The standalone list parser accepts HTTP and HTTPS and has no environment argument.
 
 The returned array preserves entry order and duplicates. Parsing stops at the first invalid non-blank entry. Its one-based position counts blank fields in the original comma-separated input. The wildcard has its own diagnostic without a position.
 
@@ -33,17 +34,19 @@ flowchart TD
     B --> C{"Any entry is a wildcard or not a bare HTTP(S) origin?"}
     C -->|Yes| D["Boot stops with a parsing error; correct the setting"]
     D --> A
-    C -->|No| E["Application receives the parsed origins for its CORS config or the origin check's allowedOrigins"]
+    C -->|No| F{"Production write allowlist with an HTTP origin?"}
+    F -->|Yes| D
+    F -->|No| E["Application receives the parsed origins"]
 ```
 
 ## Code flow
 
-Scope: package parsing. `defineConfig` uses its return value for the write allowlist; reuse in CORS is host-owned.
+Scope covers package parsing and the write allowlist transport policy. The host can reuse the standalone parser in its CORS configuration.
 
 ```mermaid
 flowchart TD
     A["parseOrigins(list)"] --> X["Split string and supply CORS diagnostics"]
-    Y["defineConfig validates and splits the string or accepts the array"] --> Z["Supply config key diagnostics"]
+    Y["defineConfig validates and splits the string or accepts the array"] --> Z["Supply config diagnostics and transport policy"]
     X --> P["parseOriginEntries"]
     Z --> P
     P --> B["Trim entries, retain original positions and remove blanks"]
@@ -51,10 +54,11 @@ flowchart TD
     I -->|No| J["Return array of origins"]
     I -->|Yes| C{"origin === '*'?"}
     C -->|Yes| D["Throw wildcard diagnostic for the caller"]
-    C -->|No| E["Try new URL(origin); catch parsing failure"]
-    E --> F{"Parsed, http or https, no credentials, path '/', no non-empty query or fragment?"}
+    C -->|No| F{"Shared bare-origin parser accepts the entry?"}
     F -->|No| G["Throw invalid-origin diagnostic for the caller with original position"]
-    F -->|Yes| H["Collect parsed.origin"]
+    F -->|Yes| K{"Write allowlist in production and protocol is HTTP?"}
+    K -->|Yes| L["Throw HTTPS diagnostic with original position"]
+    K -->|No| H["Collect parsed.origin"]
     H --> I
 ```
 

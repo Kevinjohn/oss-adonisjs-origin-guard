@@ -11,11 +11,11 @@ As an application developer, I want Ace to install the origin-check middleware a
 
 ## Acceptance criteria
 
-| Input                          | Control                 | Required/default/conditions                                                                                                                   |
-| ------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORIGIN_GUARD_PUBLIC_ORIGIN`   | App environment setting | Required. No default. Canonical origin; [US-ORIGIN-02](US-ORIGIN-02-validate-public-origin.md) describes the HTTPS policy.                    |
-| `ORIGIN_GUARD_ALLOWED_ORIGINS` | App environment setting | Optional. If omitted or empty, trusts no additional origins. [US-ORIGIN-03](US-ORIGIN-03-parse-trusted-origins.md) describes the list syntax. |
-| `NODE_ENV`                     | App environment setting | Required by the generated config; `development`, `production` or `test`. It selects the public origin HTTPS policy.                           |
+| Input                          | Control                 | Required/default/conditions                                                                                                                         |
+| ------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORIGIN_GUARD_PUBLIC_ORIGIN`   | App environment setting | Required. No default. Canonical origin; [US-ORIGIN-02](US-ORIGIN-02-validate-public-origin.md) describes the HTTPS policy.                          |
+| `ORIGIN_GUARD_ALLOWED_ORIGINS` | App environment setting | Optional. If omitted or empty, trusts no additional origins. [US-ORIGIN-03](US-ORIGIN-03-parse-trusted-origins.md) describes the list syntax.       |
+| `NODE_ENV`                     | App environment setting | Required by the generated config; `development`, `production` or `test`. It selects the HTTPS policy for the public origin and the write allowlist. |
 
 - Installation requires Node 24+ and AdonisJS core 7. The Ace configure command uses the host's assembler to create `config/origin_guard.ts`, add environment schema entries and register the lazy server middleware.
 - If the host assembler is missing, configure logs an installation instruction, exits with code 1 and performs no codemods. Other import or codemod failures propagate; earlier completed changes are not rolled back.

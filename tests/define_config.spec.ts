@@ -16,23 +16,61 @@ test.group('defineConfig', () => {
     assert.deepEqual(
       defineConfig({
         ...options,
-        allowedOrigins: ' HTTPS://ADMIN.EXAMPLE:443/, ,http://localhost:5173 ',
+        allowedOrigins: ' HTTPS://ADMIN.EXAMPLE:443/, ,https://portal.example:8443 ',
       }),
       {
         publicOrigin: 'https://app.example',
-        allowedOrigins: ['https://admin.example', 'http://localhost:5173'],
+        allowedOrigins: ['https://admin.example', 'https://portal.example:8443'],
       }
     )
     assert.deepEqual(
       defineConfig({
         ...options,
-        allowedOrigins: [' HTTPS://ADMIN.EXAMPLE:443/ ', '', 'http://localhost:5173'],
+        allowedOrigins: [' HTTPS://ADMIN.EXAMPLE:443/ ', '', 'https://portal.example:8443'],
       }),
       {
         publicOrigin: 'https://app.example',
-        allowedOrigins: ['https://admin.example', 'http://localhost:5173'],
+        allowedOrigins: ['https://admin.example', 'https://portal.example:8443'],
       }
     )
+  })
+
+  test('requires HTTPS for every additional origin in production', ({ assert }) => {
+    for (const allowedOrigins of [
+      'https://admin.example, ,http://portal.example',
+      ['https://admin.example', '', 'http://localhost:5173'],
+    ]) {
+      assert.throws(
+        () => defineConfig({ ...options, allowedOrigins }),
+        InvalidArgumentsException,
+        'config/origin_guard.ts allowedOrigins origin at position 3 must use HTTPS in production'
+      )
+    }
+  })
+
+  test('permits HTTP additional origins in development and test', ({ assert }) => {
+    const allowedOrigins = [
+      'http://localhost:5173',
+      'http://127.0.0.1:5173',
+      'http://[::1]:5173',
+      'http://portal.example',
+    ]
+    for (const environment of ['development', 'test'] as const) {
+      assert.deepEqual(
+        defineConfig({ ...options, environment, allowedOrigins }).allowedOrigins,
+        allowedOrigins
+      )
+    }
+  })
+
+  test('rejects additional origins containing a query or a path', ({ assert }) => {
+    for (const invalid of ['https://portal.example?', 'https://portal.example/catalog/..']) {
+      assert.throws(
+        () => defineConfig({ ...options, allowedOrigins: ['https://admin.example', invalid] }),
+        InvalidArgumentsException,
+        'config/origin_guard.ts allowedOrigins has an invalid origin at position 2: expected a bare HTTP(S) origin'
+      )
+    }
   })
 
   test('rejects non-object options', ({ assert }) => {

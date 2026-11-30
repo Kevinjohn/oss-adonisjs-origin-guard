@@ -22,6 +22,17 @@ test.group('parseOrigins', () => {
   test('refuses anything that is not a bare HTTP(S) origin', ({ assert }) => {
     for (const invalid of [
       'https://wayne.example/path',
+      'https://wayne.example/docs/..',
+      'https://wayne.example/.',
+      'https://wayne.example/%2e',
+      'https://wayne.example?',
+      'https://wayne.example#',
+      'https://@wayne.example',
+      'https:/wayne.example',
+      'https:///wayne.example',
+      'https://wayne.example:invalid',
+      'https://wayne.example\\',
+      'https://wayne.\texample',
       'https://user@wayne.example',
       'https://user:secret@wayne.example',
       'https://wayne.example?query',
@@ -89,12 +100,23 @@ test.group('resolvePublicOrigin', () => {
       )
   })
 
+  test('requires the public origin to be a string', ({ assert }) => {
+    assert.throws(
+      // @ts-expect-error JavaScript callers can supply a value with the wrong type.
+      () => resolvePublicOrigin(new URL('https://wayne.example'), 'test', 'PUBLIC_URL'),
+      InvalidArgumentsException,
+      'PUBLIC_URL must be a bare HTTP(S) origin'
+    )
+  })
+
   test('refuses a value that is not a bare HTTP(S) origin', ({ assert }) => {
     for (const value of [
       '',
       'garbage',
       'ftp://localhost',
       'https://wayne.example/',
+      'https://WAYNE.EXAMPLE:443',
+      ' https://wayne.example ',
       'https://user:password@wayne.example',
       'https://wayne.example/path',
       'https://wayne.example?query',

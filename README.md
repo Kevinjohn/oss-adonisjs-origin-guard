@@ -10,7 +10,7 @@ Origin and proxy-peer security for AdonisJS 7 applications:
 
 - Header-based cross-site write protection (`Origin` and `Sec-Fetch-Site`)
 - Strict bare-origin parsing and boot-time validation
-- Private-network proxy peer checks (`trustProxy`)
+- Private-network address checks for proxy peers (`isPrivatePeer`)
 
 Origin Guard uses the `Origin` and `Sec-Fetch-Site` headers that browsers can send to reject
 cross-site writes without issuing CSRF form tokens. It validates configured origins at boot and
@@ -22,9 +22,9 @@ checks requests at the front of the server middleware stack.
   `Origin` matches your public or allowed origins exactly, or `Origin` is absent or empty and
   `Sec-Fetch-Site: same-origin` is present. Never trusts `Host` or `Origin: null`.
 - **Fail-fast origin config.** `defineConfig` validates the public origin and allowlist when the
-  application boots. The public origin requires HTTPS in production.
-- **Safe `trustProxy` helper.** `isPrivatePeer(address)` matches loopback and RFC 1918 / ULA private
-  ranges (including IPv4-mapped IPv6) for apps behind a reverse proxy.
+  application boots. The public origin and the allowlist require HTTPS in production.
+- **Private peer address check.** `isPrivatePeer(address)` matches loopback and RFC 1918 / ULA private
+  ranges (including IPv4-mapped IPv6). The host verifies proxy identity.
 - **Zero hidden magic.** Throws `E_ORIGIN_GUARD_REJECTED` (403) so your exception handler can render
   JSON, Inertia or Edge responses however your app prefers.
 
@@ -60,24 +60,22 @@ export default defineConfig({
 })
 ```
 
-Use the serialized origin (for example, `https://app.example` with no trailing slash).
-`resolvePublicOrigin` allows plain HTTP only for `localhost`, `127.0.0.1` or `[::1]` in development
-or test. The allowlist accepts bare HTTP or HTTPS origins in every environment. Pass it as a
-comma-separated string or an array to `defineConfig`. The standalone `parseOrigins` helper
-parses a comma-separated list and returns serialized origins. Wildcards, credentials and parsed
-components beyond the root path, such as a non-empty query or fragment, are rejected.
+Use the serialized public origin (`https://app.example`, with no trailing slash).
+Pass additional origins as a comma-separated string or an array to `defineConfig`. Both settings
+require HTTPS in production. Development and test accept HTTP additional origins and allow an HTTP
+public origin on `localhost`, `127.0.0.1` or `[::1]`.
+
+The standalone `parseOrigins` helper parses a comma-separated list of bare HTTP(S) origins and
+returns serialized origins. Both list inputs normalize host case, default ports and an optional
+trailing root slash. The parser rejects wildcards, credentials, paths beyond an optional root
+slash, and query or fragment delimiters.
 
 ## Trust a proxy
 
-```ts
-// config/app.ts (optional: trust loopback / private reverse proxies)
-import { defineConfig } from '@adonisjs/core/http'
-import { isPrivatePeer } from '@kevinjohn/adonisjs-origin-guard'
-
-export const http = defineConfig({ trustProxy: isPrivatePeer })
-```
-
-Use `isPrivatePeer` only when untrusted clients cannot reach your app directly from a private address.
+Configure `trustProxy` using the host's verified reverse-proxy identities. Verify the immediate peer
+against the deployment's proxy addresses and network access controls before trusting forwarded
+headers. `isPrivatePeer` identifies address ranges only. On shared networks, unrelated workloads can
+also have private addresses.
 
 ## Refuse cross-site writes
 

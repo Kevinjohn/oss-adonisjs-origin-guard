@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `defineConfig` requires HTTPS for additional write origins in production.
+- Origin parsing validates bare origin syntax before URL normalization. Origin lists still accept
+  host case differences, default ports and a trailing root slash.
+
 ## 0.5.0 - 2026-11-30
 
 ### Breaking changes

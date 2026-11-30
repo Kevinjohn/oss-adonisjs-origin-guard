@@ -5,7 +5,8 @@ import type { OriginGuardConfig, OriginGuardOptions } from './types.ts'
 /**
  * Validates the host's write origins when AdonisJS loads `config/origin_guard.ts`.
  * The public origin must be canonical. Additional allowed origins may be passed as a
- * comma-separated string or an array of origin strings.
+ * comma-separated string or an array of origin strings. All origins require HTTPS in production.
+ * Development and test accept HTTP additional origins, such as `http://localhost:5173`.
  *
  * @example
  * ```ts
@@ -57,6 +58,13 @@ export function defineConfig(options: OriginGuardOptions): OriginGuardConfig {
       wildcard: 'config/origin_guard.ts allowedOrigins does not allow wildcard origins',
       invalid: (position) =>
         `config/origin_guard.ts allowedOrigins has an invalid origin at position ${position}: expected a bare HTTP(S) origin`,
+      validateTransport: (url, position) => {
+        if (environment === 'production' && url.protocol !== 'https:') {
+          throw new InvalidArgumentsException(
+            `config/origin_guard.ts allowedOrigins origin at position ${position} must use HTTPS in production`
+          )
+        }
+      },
     }),
   }
 }

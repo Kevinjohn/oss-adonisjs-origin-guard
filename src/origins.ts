@@ -1,14 +1,26 @@
 import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import type { PublicOrigin } from './types.ts'
 
+const bareOriginPattern = /^https?:\/\/[^/?#@\\\s\p{Cc}]+\/?$/iu
+
+function parseBareOrigin(value: string): URL | undefined {
+  if (typeof value !== 'string' || !bareOriginPattern.test(value)) return
+
+  try {
+    return new URL(value)
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Parses a comma-separated list of origins with the WHATWG `URL` parser. Blank entries are skipped;
  * each remaining entry is returned as `URL.origin`, normalizing spellings such as host case,
- * default ports and a trailing root slash before checking the parsed URL's components.
+ * default ports and a trailing root slash. Use `defineConfig` to enforce an environment's HTTPS policy.
  * @throws InvalidArgumentsException when an entry is `*`, since credentialed requests need explicit
  * origins.
  * @throws InvalidArgumentsException when an entry is malformed, uses a non-HTTP(S) scheme, has
- * credentials, a path other than `/`, a non-empty query or a non-empty fragment. The message reports
+ * credentials, a path other than `/`, a query delimiter or a fragment delimiter. The message reports
  * its one-based list position without echoing the entry.
  *
  * @example
@@ -31,6 +43,7 @@ export function parseOriginEntries(
   messages: {
     wildcard: string
     invalid: (position: number) => string
+    validateTransport?: (url: URL, position: number) => void
   }
 ): string[] {
   return entries
@@ -40,23 +53,11 @@ export function parseOriginEntries(
       if (origin === '*') {
         throw new InvalidArgumentsException(messages.wildcard)
       }
-      let parsed: URL | undefined
-      try {
-        parsed = new URL(origin)
-      } catch {
-        // Reported below with the same message as any other malformed entry.
-      }
-      if (
-        !parsed ||
-        !['http:', 'https:'].includes(parsed.protocol) ||
-        parsed.username ||
-        parsed.password ||
-        parsed.pathname !== '/' ||
-        parsed.search ||
-        parsed.hash
-      ) {
+      const parsed = parseBareOrigin(origin)
+      if (!parsed) {
         throw new InvalidArgumentsException(messages.invalid(position))
       }
+      messages.validateTransport?.(parsed, position)
       return parsed.origin
     })
 }
@@ -81,27 +82,19 @@ export function resolvePublicOrigin(
   environment: 'production' | 'development' | 'test',
   variable: string
 ): PublicOrigin {
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch {
+  const url = parseBareOrigin(value)
+  if (!url || url.origin !== value) {
     throw new InvalidArgumentsException(`${variable} must be a bare HTTP(S) origin`)
   }
   if (
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.origin !== value ||
-    url.username ||
-    url.password
-  )
-    throw new InvalidArgumentsException(`${variable} must be a bare HTTP(S) origin`)
-  if (
     url.protocol !== 'https:' &&
     (environment === 'production' || !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))
-  )
+  ) {
     throw new InvalidArgumentsException(
       environment === 'production'
         ? `${variable}: public production origins require HTTPS`
         : `${variable} must use HTTPS outside loopback in development/test`
     )
+  }
   return { origin: url.origin, secure: url.protocol === 'https:' }
 }
