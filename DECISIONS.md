@@ -1,6 +1,6 @@
 # Origin Guard integration decisions
 
-- For the 2026-11-25 unreleased alignment, target fresh installations for
+- The v0.5.0 setup targets fresh installations and implements
   [#83](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/issues/83),
   [#84](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/issues/84) and
   [#85](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/issues/85).
@@ -13,8 +13,7 @@
 
 ## Consumer adoption
 
-Existing applications that pin the released v0.4.0 tarball keep their installed behavior until they
-update to the next release.
+Use these steps to upgrade a v0.4.0 installation to v0.5.0.
 
 - Applications consuming the retired middleware factory in a local middleware wrapper should add
   `config/origin_guard.ts` with `defineConfig`. Pass the application's canonical `publicOrigin`,

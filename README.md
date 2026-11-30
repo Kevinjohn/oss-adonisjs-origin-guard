@@ -12,18 +12,17 @@ Origin and proxy-peer security for AdonisJS 7 applications:
 - Strict bare-origin parsing and boot-time validation
 - Private-network proxy peer checks (`trustProxy`)
 
-Modern browsers send `Origin` and `Sec-Fetch-Site` on every unsafe request, which means you can
-reject cross-site writes without issuing, rotating or synchronising CSRF form tokens. Origin Guard
-validates your configured origins at boot, checks those headers at the front of the middleware
-stack, and gives `config/app.ts` a clean `trustProxy` predicate for private network peers.
+Origin Guard uses the `Origin` and `Sec-Fetch-Site` headers that browsers can send to reject
+cross-site writes without issuing CSRF form tokens. It validates configured origins at boot and
+checks requests at the front of the server middleware stack.
 
 ## Why use it
 
 - **Tokenless CSRF protection.** Allows `GET`, `HEAD` and `OPTIONS`; rejects unsafe methods unless
-  `Origin` matches your public/allowed origins exactly, or `Origin` is absent and
+  `Origin` matches your public or allowed origins exactly, or `Origin` is absent or empty and
   `Sec-Fetch-Site: same-origin` is present. Never trusts `Host` or `Origin: null`.
-- **Fail-fast origin config.** `defineConfig`, `parseOrigins` and `resolvePublicOrigin` reject
-  wildcards (`*`), paths, queries, fragments, credentials and non-HTTPS production origins at boot.
+- **Fail-fast origin config.** `defineConfig` validates the public origin and allowlist when the
+  application boots. The public origin requires HTTPS in production.
 - **Safe `trustProxy` helper.** `isPrivatePeer(address)` matches loopback and RFC 1918 / ULA private
   ranges (including IPv4-mapped IPv6) for apps behind a reverse proxy.
 - **Zero hidden magic.** Throws `E_ORIGIN_GUARD_REJECTED` (403) so your exception handler can render
@@ -43,9 +42,11 @@ node ace configure @kevinjohn/adonisjs-origin-guard
 `configure` writes `config/origin_guard.ts`, adds `ORIGIN_GUARD_PUBLIC_ORIGIN` and
 `ORIGIN_GUARD_ALLOWED_ORIGINS` to `start/env.ts` (and placeholders to `.env` / `.env.example`), and
 registers `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware` at the front of
-`start/kernel.ts`.
+`start/kernel.ts`. After configure, set `ORIGIN_GUARD_PUBLIC_ORIGIN` to your app's public origin
+before running any process that boots the app. Leave `ORIGIN_GUARD_ALLOWED_ORIGINS` unset or blank
+unless you need to accept additional write origins.
 
-## Quick example
+## Parse origins
 
 ```ts
 // config/origin_guard.ts (written by configure)
@@ -59,6 +60,15 @@ export default defineConfig({
 })
 ```
 
+Use the serialized origin (for example, `https://app.example` with no trailing slash).
+`resolvePublicOrigin` allows plain HTTP only for `localhost`, `127.0.0.1` or `[::1]` in development
+or test. The allowlist accepts bare HTTP or HTTPS origins in every environment. Pass it as a
+comma-separated string or an array to `defineConfig`. The standalone `parseOrigins` helper
+parses a comma-separated list and returns serialized origins. Wildcards, credentials and parsed
+components beyond the root path, such as a non-empty query or fragment, are rejected.
+
+## Trust a proxy
+
 ```ts
 // config/app.ts (optional: trust loopback / private reverse proxies)
 import { defineConfig } from '@adonisjs/core/http'
@@ -67,7 +77,9 @@ import { isPrivatePeer } from '@kevinjohn/adonisjs-origin-guard'
 export const http = defineConfig({ trustProxy: isPrivatePeer })
 ```
 
-## Decision matrix & exports
+Use `isPrivatePeer` only when untrusted clients cannot reach your app directly from a private address.
+
+## Refuse cross-site writes
 
 | Unsafe request headers                                      | Outcome                                   |
 | ----------------------------------------------------------- | ----------------------------------------- |
@@ -76,12 +88,14 @@ export const http = defineConfig({ trustProxy: isPrivatePeer })
 | No/empty `Origin` and any other/missing `Sec-Fetch-Site`    | Rejected (`E_ORIGIN_GUARD_REJECTED`, 403) |
 | Any other `Origin` (including `null`)                       | Rejected (`E_ORIGIN_GUARD_REJECTED`, 403) |
 
-Root exports: `defineConfig`, `parseOrigins`, `resolvePublicOrigin`, `isTrustedUnsafeOrigin`,
-`isPrivatePeer`, `errors` (`E_ORIGIN_GUARD_REJECTED`).
+If Origin Guard replaces Shield's token-based CSRF, disable Shield's CSRF check. Clients
+without browser fetch metadata can send a trusted `Origin` header on unsafe requests.
 
-**Note:** If Origin Guard replaces Shield's token-based CSRF, disable Shield's CSRF check. Non-browser
-HTTP clients hitting unsafe routes must send an allowed `Origin` header. Only use `isPrivatePeer`
-when untrusted clients cannot reach your app directly from a private address.
+## Package API
+
+Import `defineConfig`, `parseOrigins`, `resolvePublicOrigin`,
+`isTrustedUnsafeOrigin` and `isPrivatePeer` from the package root. Import the rejection exception as
+`OriginGuardRejectedException` or `E_ORIGIN_GUARD_REJECTED` from the package root.
 
 ## Where to go next
 
