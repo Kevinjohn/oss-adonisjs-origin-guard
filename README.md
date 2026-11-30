@@ -1,56 +1,54 @@
-# @kevinjohn/adonisjs-origin-guard
+# Origin Guard for AdonisJS
 
 [![checks](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/actions/workflows/checks.yml)
 [![Node.js 24+](https://img.shields.io/badge/node-%3E%3D24-339933)](package.json)
 [![AdonisJS 7](https://img.shields.io/badge/AdonisJS-7-5a45ff)](https://adonisjs.com)
 
-> Pre-release. Installed from GitHub releases; not on npm.
+> Pre-release (`0.5.0`). Installed from GitHub releases; not published to npm.
 
-Origin handling for an AdonisJS 7 application behind a browser:
+Origin and proxy-peer security for AdonisJS 7 applications:
 
-- parse and validate the origins an application trusts;
-- refuse cross-site writes from the `Origin` and `Sec-Fetch-Site` headers, with no token to issue
-  or send;
-- decide whether a proxy peer is on loopback or a private network.
+- Header-based cross-site write protection (`Origin` and `Sec-Fetch-Site`)
+- Strict bare-origin parsing and boot-time validation
+- Private-network proxy peer checks (`trustProxy`)
+
+Modern browsers send `Origin` and `Sec-Fetch-Site` on every unsafe request, which means you can
+reject cross-site writes without issuing, rotating or synchronising CSRF form tokens. Origin Guard
+validates your configured origins at boot, checks those headers at the front of the middleware
+stack, and gives `config/app.ts` a clean `trustProxy` predicate for private network peers.
+
+## Why use it
+
+- **Tokenless CSRF protection.** Allows `GET`, `HEAD` and `OPTIONS`; rejects unsafe methods unless
+  `Origin` matches your public/allowed origins exactly, or `Origin` is absent and
+  `Sec-Fetch-Site: same-origin` is present. Never trusts `Host` or `Origin: null`.
+- **Fail-fast origin config.** `defineConfig`, `parseOrigins` and `resolvePublicOrigin` reject
+  wildcards (`*`), paths, queries, fragments, credentials and non-HTTPS production origins at boot.
+- **Safe `trustProxy` helper.** `isPrivatePeer(address)` matches loopback and RFC 1918 / ULA private
+  ranges (including IPv4-mapped IPv6) for apps behind a reverse proxy.
+- **Zero hidden magic.** Throws `E_ORIGIN_GUARD_REJECTED` (403) so your exception handler can render
+  JSON, Inertia or Edge responses however your app prefers.
 
 ## Install
 
-Releases are distributed as GitHub release tarballs; the package is not on the npm registry.
+Requires Node.js 24+, `@adonisjs/core ^7.0.0` and `@adonisjs/assembler` (dev dependency for
+configure)
+([0.5.0 release notes](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/tag/v0.5.0)):
 
 ```sh
 pnpm add https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.5.0/kevinjohn-adonisjs-origin-guard-0.5.0.tgz
 node ace configure @kevinjohn/adonisjs-origin-guard
 ```
 
-The configure command needs the application's `@adonisjs/assembler` development dependency.
+`configure` writes `config/origin_guard.ts`, adds `ORIGIN_GUARD_PUBLIC_ORIGIN` and
+`ORIGIN_GUARD_ALLOWED_ORIGINS` to `start/env.ts` (and placeholders to `.env` / `.env.example`), and
+registers `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware` at the front of
+`start/kernel.ts`.
 
-## What the configure hook changes
-
-- Creates `config/origin_guard.ts`.
-- Adds the origin settings to `start/env.ts` and inserts blank placeholders for new settings in existing
-  `.env` and `.env.example` files.
-- Registers `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware` at the front of the server
-  middleware stack in `start/kernel.ts`.
-
-You can rerun the command after editing the generated config or filling in the environment values.
-An environment setting already present in either `.env` or `.env.example` skips placeholder
-insertion for that setting in both files.
-
-[Existing application adoption](./DECISIONS.md#consumer-adoption) describes which integrations need
-to change when the next release ships.
-
-## Configuration
-
-Set `ORIGIN_GUARD_PUBLIC_ORIGIN` to the canonical public origin of your application, such as
-`https://app.example`. For local development and tests, you can use HTTP on `localhost`, `127.0.0.1`
-or `[::1]` with the application's port. Set `ORIGIN_GUARD_ALLOWED_ORIGINS` only if additional
-origins should be allowed to write. `defineConfig` accepts either a comma-separated string or an
-array of trusted HTTP(S) origin strings for `allowedOrigins`.
-
-The generated config reads your application's environment settings:
+## Quick example
 
 ```ts
-// config/origin_guard.ts
+// config/origin_guard.ts (written by configure)
 import env from '#start/env'
 import { defineConfig } from '@kevinjohn/adonisjs-origin-guard'
 
@@ -61,107 +59,41 @@ export default defineConfig({
 })
 ```
 
-The application owns these settings. Set them in each environment that boots the application,
-including when running Ace commands that boot it. AdonisJS evaluates `defineConfig` when it
-loads the config during boot, before the first request. An omitted allowlist trusts only the
-public origin when a request sends `Origin`.
-
-## Usage
-
-### Refuse cross-site writes
-
-The origin-check middleware lets `GET`, `HEAD` and `OPTIONS` through. For every other method:
-
-| Request                                                     | Outcome  |
-| ----------------------------------------------------------- | -------- |
-| `Origin` equals the public origin exactly                   | accepted |
-| `Origin` equals an allowed origin exactly                   | accepted |
-| No or empty `Origin`, `Sec-Fetch-Site: same-origin`         | accepted |
-| No or empty `Origin`, any other or no `Sec-Fetch-Site`      | refused  |
-| Any other `Origin`, including `null`, whatever else is sent | refused  |
-
-A refusal throws `E_ORIGIN_GUARD_REJECTED` (`OriginGuardRejectedException`, status `403`) and the
-rest of the stack does not run. Its default `handle()` method responds with `403` and
-`{ "error": "Cross-site request rejected." }`; Inertia or Edge applications can catch
-`E_ORIGIN_GUARD_REJECTED` in their HTTP exception handler to customise the response. If
-`config/origin_guard.ts` is missing, the middleware throws `RuntimeException`. `Origin` is compared
-as sent: nothing is normalised, and `Host` and the request protocol are never consulted.
-`isTrustedUnsafeOrigin(headers, config)` is the same decision as a function.
-
-Turn off Shield's token-based CSRF if this middleware replaces it. A client that sends neither header,
-such as a script using a bare HTTP library, must send `Origin`.
-
-### Parse origins
-
-- `parseOrigins(list)` is a public package-root helper that validates a comma-separated configuration
-  string and returns canonical HTTP(S) origins as a `string[]`. It trims each entry and skips
-  blanks, so an empty or all-blank list returns `[]`. It uses the WHATWG `URL` parser and returns
-  `URL.origin` for each valid entry, normalising host case, default ports and a trailing root slash.
-- A malformed URL, a non-HTTP(S) scheme, credentials, a parsed path other than `/`, a non-empty
-  query or a non-empty fragment is reported as
-  `Invalid CORS origin at position <position>: expected a bare HTTP(S) origin`. The message includes
-  the one-based position in the original list (including blanks) and omits the rejected value.
-- A `*` entry is reported as `CORS requires explicit origins when credentials are enabled`,
-  without a list position.
-- `resolvePublicOrigin(value, environment, variable)` validates the one origin the application is
-  served from and returns `{ origin, secure }`. HTTPS is required in production, and outside
-  `localhost`, `127.0.0.1` and `[::1]` in development and test. `variable` names the setting in the
-  error message.
-
-### Trust a proxy
-
-`isPrivatePeer(address)` is true for loopback and private networks (`127.0.0.0/8`, `10.0.0.0/8`,
-`172.16.0.0/12`, `192.168.0.0/16`, `::1`, `fc00::/7`), including IPv4-mapped IPv6:
-
 ```ts
-// config/app.ts
+// config/app.ts (optional: trust loopback / private reverse proxies)
 import { defineConfig } from '@adonisjs/core/http'
 import { isPrivatePeer } from '@kevinjohn/adonisjs-origin-guard'
 
 export const http = defineConfig({ trustProxy: isPrivatePeer })
 ```
 
-AdonisJS uses `trustProxy` against the immediate socket peer when deciding whether to use forwarded
-host and protocol metadata. Its client-IP lookup can walk the `X-Forwarded-For` address chain,
-stopping at the first untrusted address. This helper checks address ranges, not proxy identity: only
-use it when your network prevents untrusted clients from reaching the app through a trusted private
-address. If only specific proxies are trusted, provide a predicate for those peers instead. The
-application still needs network rules that control who can supply forwarded headers.
+## Decision matrix & exports
 
-## Configuration errors
+| Unsafe request headers                                      | Outcome                                   |
+| ----------------------------------------------------------- | ----------------------------------------- |
+| `Origin` matches `publicOrigin` or `allowedOrigins` exactly | Allowed                                   |
+| No/empty `Origin` and `Sec-Fetch-Site: same-origin`         | Allowed                                   |
+| No/empty `Origin` and any other/missing `Sec-Fetch-Site`    | Rejected (`E_ORIGIN_GUARD_REJECTED`, 403) |
+| Any other `Origin` (including `null`)                       | Rejected (`E_ORIGIN_GUARD_REJECTED`, 403) |
 
-`defineConfig`, `parseOrigins` and `resolvePublicOrigin` throw `InvalidArgumentsException` from
-`@adonisjs/core/exceptions` for invalid origin settings. The configuration errors from
-`defineConfig` identify the key in `config/origin_guard.ts` and omit the rejected value. Correct
-the setting and restart the application.
+Root exports: `defineConfig`, `parseOrigins`, `resolvePublicOrigin`, `isTrustedUnsafeOrigin`,
+`isPrivatePeer`, `errors` (`E_ORIGIN_GUARD_REJECTED`).
 
-## Supported AdonisJS versions
+**Note:** If Origin Guard replaces Shield's token-based CSRF, disable Shield's CSRF check. Non-browser
+HTTP clients hitting unsafe routes must send an allowed `Origin` header. Only use `isPrivatePeer`
+when untrusted clients cannot reach your app directly from a private address.
 
-Requires Node 24 or later and `@adonisjs/core` 7.
+## Where to go next
 
-## Development
-
-Contributors use Node 24, selected by the repository's development tooling. The published package
-supports Node 24 and later.
-
-```sh
-pnpm install
-pnpm format:check
-pnpm typecheck
-pnpm test
-pnpm build
-```
-
-`pnpm check:changed [--static] [base]` runs the checks the files changed since `base` (default
-`origin/main`) need: format, lint, types, the changed specs, the full suite when source or
-manifests changed, and the build. `--static` leaves out the full suite and the build.
+- **User stories**: [user-stories/README.md](user-stories/README.md) — source-reviewed header
+  checks, origin parsing rules and Mermaid diagrams.
+- **Design & adoption**: [DECISIONS.md](DECISIONS.md) — header semantics, proxy assumptions and
+  consumer migration notes.
+- **Runnable examples**: used across all four apps in
+  [Starter Examples](https://github.com/Kevinjohn/oss-adonisjs-starter-examples).
+- **Project files**: [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md),
+  [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT
-
-## Releasing
-
-To release, merge the version and changelog update to `main`, then run the **release** workflow
-from `main` in GitHub Actions. It waits for the main **checks** run for that commit and requires
-all its check jobs to succeed before building and checking the release archive.
+[MIT](LICENSE.md)
