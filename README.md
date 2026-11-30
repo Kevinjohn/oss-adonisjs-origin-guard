@@ -15,15 +15,10 @@ Origin handling for an AdonisJS 7 application behind a browser:
 
 ## Install
 
-Releases are distributed as GitHub release tarballs. The configure hook described below is
-unreleased. For the published v0.4.0 setup and installation, use the
-[v0.4.0 README](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/blob/v0.4.0/README.md).
-
-To try the unreleased setup, run `pnpm build && pnpm pack` in this repository. In your AdonisJS
-application, install that archive and run the configure command by package name:
+Releases are distributed as GitHub release tarballs; the package is not on the npm registry.
 
 ```sh
-pnpm add /absolute/path/to/kevinjohn-adonisjs-origin-guard-0.4.0.tgz
+pnpm add https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.5.0/kevinjohn-adonisjs-origin-guard-0.5.0.tgz
 node ace configure @kevinjohn/adonisjs-origin-guard
 ```
 
