@@ -4,18 +4,18 @@ As an application developer, I want Ace to install the origin-check middleware a
 
 **Status:** Operator.
 **Access:** Developer who controls the host's installation and configuration.
-**Entry:** Install the [v0.5.0 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
+**Entry:** Install the [v0.6.0 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
 **Documentation:** [Installation and host settings](../README.md#install).
 **Source:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [middleware](../src/origin_guard_middleware.ts).
 **Coverage:** [Scratch application and startup tests](../tests/configure.spec.ts) and [packed consumer checks](../bin/smoke_packed_package.sh).
 
 ## Acceptance criteria
 
-| Input                          | Control                 | Required/default/conditions                                                                                                                         |
-| ------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ORIGIN_GUARD_PUBLIC_ORIGIN`   | App environment setting | Required. No default. Canonical origin; [US-ORIGIN-02](US-ORIGIN-02-validate-public-origin.md) describes the HTTPS policy.                          |
-| `ORIGIN_GUARD_ALLOWED_ORIGINS` | App environment setting | Optional. If omitted or empty, trusts no additional origins. [US-ORIGIN-03](US-ORIGIN-03-parse-trusted-origins.md) describes the list syntax.       |
-| `NODE_ENV`                     | App environment setting | Required by the generated config; `development`, `production` or `test`. It selects the HTTPS policy for the public origin and the write allowlist. |
+| Input                          | Control                 | Required/default/conditions                                                                                                                                                                         |
+| ------------------------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ORIGIN_GUARD_PUBLIC_ORIGIN`   | App environment setting | Required. No default. Canonical origin; [US-ORIGIN-02](US-ORIGIN-02-validate-public-origin.md) describes the HTTPS policy.                                                                          |
+| `ORIGIN_GUARD_ALLOWED_ORIGINS` | App environment setting | Optional. If omitted or empty, trusts no additional origins. [US-ORIGIN-03](US-ORIGIN-03-parse-trusted-origins.md) describes the list syntax. Every configured origin must use HTTPS in production. |
+| `NODE_ENV`                     | App environment setting | Required by the generated config; `development`, `production` or `test`. It selects the HTTPS policy for the public origin and the write allowlist.                                                 |
 
 - Installation requires Node 24+ and AdonisJS core 7. The Ace configure command uses the host's assembler to create `config/origin_guard.ts`, add environment schema entries and register the lazy server middleware.
 - If the host assembler is missing, configure logs an installation instruction, exits with code 1 and performs no codemods. Other import or codemod failures propagate; earlier completed changes are not rolled back.
@@ -30,7 +30,7 @@ flowchart TD
     A["Install the tarball and run Ace configure"] --> K{"Assembler available and configure succeeds?"}
     K -->|No| L["Correct the setup error and retry"]
     L --> A
-    K -->|Yes| S["Set the public origin and any additional trusted origins"]
+    K -->|Yes| S["Set the public origin and write allowlist, using HTTPS in production"]
     S --> T["Start the web or console process"]
     T --> B{"Settings valid at boot?"}
     B -->|No| C["Read the configuration error"]
@@ -53,14 +53,16 @@ flowchart TD
     C --> E["Host sets public origin and optional allowlist"]
     E --> I["AdonisJS loads config/origin_guard.ts during app.boot()"]
     I --> V["The config imports the host environment module"]
-    V -->|Settings available| B["defineConfig checks options shape, environment, publicOrigin and allowedOrigins in order"]
+    V -->|Settings available| B["defineConfig checks options, environment, public origin and allowlist input shape"]
     V -->|Environment loading fails| X["App boot fails"]
     B -->|Throws| X
-    B -->|Returns| S["Config stores the validated settings"]
+    B -->|Options valid| L["parseOriginEntries validates bare list entries and requires HTTPS in production"]
+    L -->|Throws| X
+    L -->|Returns| S["Config stores the validated settings"]
     S -->|Console| P["Console process starts"]
     S -->|Web| D["App loads the kernel preload and starts HTTP"]
     D --> M["Container resolves OriginGuardMiddleware with Config"]
     M --> R["OriginGuardMiddleware.handle applies US-ORIGIN-01"]
 ```
 
-**Code references:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [host boot contract](../DECISIONS.md), [middleware constructor](../src/origin_guard_middleware.ts), [request flow](US-ORIGIN-01-refuse-cross-site-writes.md#code-flow).
+**Code references:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [host boot contract](../DECISIONS.md), [allowlist flow](US-ORIGIN-03-parse-trusted-origins.md#code-flow), [middleware constructor](../src/origin_guard_middleware.ts), [request flow](US-ORIGIN-01-refuse-cross-site-writes.md#code-flow).

@@ -11,11 +11,11 @@ As an application operator, I want the origin my application is served from chec
 
 ## Acceptance criteria
 
-| Input         | Control    | Required/default/conditions                                                                                                                               |
-| ------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `value`       | Argument 1 | Required. Must exactly equal its own `new URL(value).origin`, for example `https://app.example`: no credentials, trailing slash, path, query or fragment. |
-| `environment` | Argument 2 | Required. `production`, `development` or `test`.                                                                                                          |
-| `variable`    | Argument 3 | Required. The setting's name, used only in error messages.                                                                                                |
+| Input         | Control    | Required/default/conditions                                                                                                                                                      |
+| ------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `value`       | Argument 1 | Required. Must have bare HTTP(S) syntax and exactly equal its own serialized origin, for example `https://app.example`: no credentials, trailing slash, path, query or fragment. |
+| `environment` | Argument 2 | Required. `production`, `development` or `test`.                                                                                                                                 |
+| `variable`    | Argument 3 | Required. The setting's name, used only in error messages.                                                                                                                       |
 
 - A valid value returns `{ origin, secure }`, where `secure` is true for HTTPS.
 - HTTPS is required in production. Plain HTTP is accepted in development and test only on `localhost`, `127.0.0.1` or `[::1]`.
@@ -30,7 +30,7 @@ The comparison uses the complete input string. Host case, an explicit default po
 ```mermaid
 flowchart TD
     A["Operator sets the public URL"] --> B["Application starts and validates it"]
-    B --> C{"Bare HTTP(S) origin?"}
+    B --> C{"Bare HTTP(S) origin in serialized form?"}
     C -->|No| D["Boot stops with a bare-origin error; correct the setting"]
     C -->|Yes| E{"HTTPS, or HTTP in development/test on localhost, 127.0.0.1 or [::1]?"}
     E -->|No| F["Boot stops with an HTTPS error; correct the setting"]
@@ -45,7 +45,7 @@ Scope: package validation; reading the setting and using `secure` are host-owned
 
 ```mermaid
 flowchart TD
-    A["resolvePublicOrigin(value, environment, variable)"] --> B{"Shared bare-origin parser accepts the value?"}
+    A["resolvePublicOrigin(value, environment, variable)"] --> B{"parseBareOrigin accepts the syntax before parsing the URL?"}
     B -->|No| D["throw variable must be a bare HTTP(S) origin"]
     B -->|Yes| C{"url.origin === value?"}
     C -->|No| D
@@ -54,4 +54,4 @@ flowchart TD
     E -->|No| G["return { origin, secure }"]
 ```
 
-**Code references:** [defineConfig](../src/define_config.ts), [resolvePublicOrigin](../src/origins.ts), [PublicOrigin](../src/types.ts).
+**Code references:** [defineConfig](../src/define_config.ts), [resolvePublicOrigin and parseBareOrigin](../src/origins.ts), [PublicOrigin](../src/types.ts).

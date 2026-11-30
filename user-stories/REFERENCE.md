@@ -3,15 +3,16 @@
 ## Actors and boundaries
 
 - **Application developer**: runs the Ace configure hook and owns the origin settings in the generated config.
-- **Operator**: sets the public URL and trusted-origin settings the host passes to US-ORIGIN-02/03, and places any reverse proxy for US-ORIGIN-04.
+- **Operator**: sets the public URL and trusted-origin settings the host passes to US-ORIGIN-02/03, and supplies verified proxy identities and network access controls for US-ORIGIN-04.
 - **Browser client**: can send `Origin` and `Sec-Fetch-Site`. With configuration present, the middleware reads those headers on requests other than `GET`, `HEAD` and `OPTIONS`.
 
 ## Shared source map
 
 - Public exports: [`index.ts`](../index.ts).
 - Origin-check middleware and decision function: [middleware](../src/origin_guard_middleware.ts), [origin decision](../src/origin_check.ts), [rejection exception](../src/errors.ts).
-- Public origin and trusted origin parsing: [`src/origins.ts`](../src/origins.ts).
-- Private-peer check: [`src/private_peer.ts`](../src/private_peer.ts).
+- Shared bare syntax checks and list normalization: [`src/origins.ts`](../src/origins.ts).
+- Optional address-range check for the host proxy policy: [`src/private_peer.ts`](../src/private_peer.ts).
+- Production HTTPS policy for configured write origins: [defineConfig](../src/define_config.ts).
 - Contracts and host wiring examples: [README](../README.md). See also the [integration decisions](../DECISIONS.md) for installation and consumer adoption.
 - Test evidence: [`tests/origin_check.spec.ts`](../tests/origin_check.spec.ts), [`tests/origins.spec.ts`](../tests/origins.spec.ts), [`tests/private_peer.spec.ts`](../tests/private_peer.spec.ts).
 

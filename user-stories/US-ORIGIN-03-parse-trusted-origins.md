@@ -19,7 +19,7 @@ As an application operator, I want a comma-separated list of trusted origins val
 - Config errors for wildcards and invalid entries name `config/origin_guard.ts allowedOrigins`.
 - Each entry is returned in the serialized form a browser sends in `Origin` (for example a trailing `/` is dropped and the host is lower-cased).
 - `*` throws `InvalidArgumentsException` with `CORS requires explicit origins when credentials are enabled`.
-- Each entry must have a literal HTTP(S) scheme followed by an authority and an optional root slash. The parser rejects user information, other paths, query and fragment delimiters, and malformed URLs. Standalone parsing throws `InvalidArgumentsException` with `Invalid CORS origin at position <n>: expected a bare HTTP(S) origin`. The rejected value is omitted from diagnostics.
+- Each entry must have a literal HTTP(S) scheme followed by an authority and an optional root slash. The parser rejects user information, backslashes, internal whitespace or control characters, other paths, query and fragment delimiters, and malformed URLs. Standalone parsing throws `InvalidArgumentsException` with `Invalid CORS origin at position <n>: expected a bare HTTP(S) origin`. The rejected value is omitted from diagnostics.
 - The parser validates the bare syntax before WHATWG URL parsing. The returned `URL.origin` normalizes host case, default ports and a trailing root slash.
 - `defineConfig` requires HTTPS for every additional origin in production. The error names the setting and one-based entry position. Development and test accept HTTP additional origins.
 - The standalone list parser accepts HTTP and HTTPS and has no environment argument.
@@ -35,7 +35,8 @@ flowchart TD
     C -->|Yes| D["Boot stops with a parsing error; correct the setting"]
     D --> A
     C -->|No| F{"Production write allowlist with an HTTP origin?"}
-    F -->|Yes| D
+    F -->|Yes| X["Boot stops with an HTTPS error for that entry"]
+    X --> A
     F -->|No| E["Application receives the parsed origins"]
 ```
 
@@ -54,12 +55,14 @@ flowchart TD
     I -->|No| J["Return array of origins"]
     I -->|Yes| C{"origin === '*'?"}
     C -->|Yes| D["Throw wildcard diagnostic for the caller"]
-    C -->|No| F{"Shared bare-origin parser accepts the entry?"}
+    C -->|No| F{"parseBareOrigin accepts bare syntax and then parses the URL?"}
     F -->|No| G["Throw invalid-origin diagnostic for the caller with original position"]
-    F -->|Yes| K{"Write allowlist in production and protocol is HTTP?"}
-    K -->|Yes| L["Throw HTTPS diagnostic with original position"]
+    F -->|Yes| K{"Transport validator supplied by defineConfig?"}
     K -->|No| H["Collect parsed.origin"]
+    K -->|Yes| T{"Production and parsed protocol is HTTP?"}
+    T -->|Yes| L["Throw HTTPS diagnostic with original position"]
+    T -->|No| H
     H --> I
 ```
 
-**Code references:** [defineConfig](../src/define_config.ts), [parseOrigins](../src/origins.ts).
+**Code references:** [defineConfig](../src/define_config.ts), [parseOrigins and parseOriginEntries](../src/origins.ts).
