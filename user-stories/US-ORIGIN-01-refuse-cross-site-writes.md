@@ -20,8 +20,8 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 - `GET`, `HEAD` and `OPTIONS` pass through without reading either header.
 - A non-empty Origin decides the outcome even when Sec-Fetch-Site disagrees. Any other method is accepted when `Origin` equals the public origin or an allowed origin exactly, or when `Origin` is absent or empty and `Sec-Fetch-Site` is `same-origin`.
-- If the middleware has no `origin_guard` configuration, unsafe requests are refused without reading the headers.
-- Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, is refused with `403` and `{ "error": "Cross-site request rejected." }`; the rest of the stack does not run.
+- If `origin_guard` configuration is missing, middleware construction throws `RuntimeException` with setup guidance.
+- Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, throws `E_ORIGIN_GUARD_REJECTED` and stops the rest of the stack. Its default handler sends `403` and `{ "error": "Cross-site request rejected." }`. A host exception handler can customise the response.
 - `Host` and the request protocol are never consulted. A non-browser client without fetch metadata can supply a trusted `Origin`.
 - The host supplies validated configuration at startup. The middleware compares request headers with that configuration and does not revalidate configured origins per request.
 - The host turns off Shield's token-based CSRF if this middleware replaces it; the package does not. The host must keep GET, HEAD and OPTIONS free of state-changing actions and apply authentication and authorisation separately.
@@ -30,16 +30,14 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 ```mermaid
 flowchart TD
-    A["Browser sends a request to the application"] --> B{"GET, HEAD or OPTIONS?"}
+    A["Browser sends a request to the configured application"] --> B{"GET, HEAD or OPTIONS?"}
     B -->|Yes| C["Request continues through the middleware stack"]
-    B -->|No| X{"Origin configuration present?"}
-    X -->|No| G
-    X -->|Yes| D{"Origin present and not empty?"}
+    B -->|No| D{"Origin present and not empty?"}
     D -->|Yes| E{"Origin is the public origin or an allowed origin?"}
     D -->|No| F{"Sec-Fetch-Site is same-origin?"}
     E -->|Yes| C
     F -->|Yes| C
-    E -->|No| G["Receive 403 Cross-site request rejected; later middleware and the route do not run"]
+    E -->|No| G["Write is refused before it reaches the route; default response is 403"]
     F -->|No| G
 ```
 
@@ -49,12 +47,12 @@ Scope: the package middleware and standalone origin decision. The application ow
 
 ```mermaid
 flowchart TD
-    P["OriginGuardMiddleware reads origin_guard from the injected Config"] --> A["OriginGuardMiddleware.handle(ctx, next)"]
+    P["OriginGuardMiddleware reads origin_guard from the injected Config"] --> X{"Configuration present?"}
+    X -->|No| W["throw RuntimeException with setup guidance"]
+    X -->|Yes| A["OriginGuardMiddleware.handle(ctx, next)"]
     A --> B{"request.method() is GET, HEAD or OPTIONS?"}
     B -->|Yes| N["return next()"]
-    B -->|No| X{"Origin configuration present?"}
-    X -->|No| H
-    X -->|Yes| R["Read origin and sec-fetch-site via request.header"]
+    B -->|No| R["Read origin and sec-fetch-site via request.header"]
     R --> C["isTrustedUnsafeOrigin({ origin, fetchSite }, config)"]
     A2["Host directly calls isTrustedUnsafeOrigin(headers, config)"] --> C
     C --> D{"origin empty or absent?"}
@@ -65,7 +63,10 @@ flowchart TD
     S -->|Host code| T["Return boolean to host"]
     S -->|Middleware| G{"Decision is true?"}
     G -->|Yes| N
-    G -->|No| H["response.forbidden({ error: 'Cross-site request rejected.' })"]
+    G -->|No| H["throw E_ORIGIN_GUARD_REJECTED"]
+    H --> V["Hand off to the HTTP exception handler"]
+    V -->|Default| J["OriginGuardRejectedException.handle sends 403 JSON"]
+    V -->|Host handles exception| K["Host chooses response"]
 ```
 
-**Code references:** [OriginGuardMiddleware](../src/origin_guard_middleware.ts), [isTrustedUnsafeOrigin](../src/origin_check.ts), [OriginGuardConfig](../src/types.ts).
+**Code references:** [OriginGuardMiddleware](../src/origin_guard_middleware.ts), [isTrustedUnsafeOrigin](../src/origin_check.ts), [OriginGuardConfig](../src/types.ts), [default exception handler](../src/errors.ts).

@@ -1,8 +1,6 @@
 # Decision gaps
 
-The [integration decisions](../DECISIONS.md) record the fresh-install setup for the unreleased
-source. The [v0.4.0 README](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/blob/v0.4.0/README.md)
-covers the published release.
+The [v0.5.0 changelog](../CHANGELOG.md#050---2026-11-30) records the release changes. The [v0.4.0 README](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/blob/v0.4.0/README.md) documents the retired middleware factories for applications still using that release.
 
 | Boundary                        | Contract and source                                                                                                                               | Catalogue treatment                                                                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
@@ -13,4 +11,4 @@ covers the published release.
 | Different parser policies       | [origins](../src/origins.ts) validates the public value strictly, but the list parser normalises parsed origins and has no environment check.     | US-ORIGIN-02 and US-ORIGIN-03 distinguish these validation policies.                                                          |
 | Private networks only           | [isPrivatePeer](../src/private_peer.ts) covers loopback, RFC 1918 IPv4 ranges, `::1` and `fc00::/7`; link-local and other ranges are not trusted. | US-ORIGIN-04 leaves deployments with other proxy addresses to a host-written `trustProxy`.                                    |
 
-The [installation story](US-ORIGIN-05-install-and-start.md) describes the installation example and the exports targeted by the packed consumer check.
+The [installation story](US-ORIGIN-05-install-and-start.md) covers fresh installs on v0.5.0. The [consumer adoption decision](../DECISIONS.md#consumer-adoption) describes the host changes for applications upgrading their v0.4.0 middleware registration.
