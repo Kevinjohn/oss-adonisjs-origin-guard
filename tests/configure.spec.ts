@@ -168,6 +168,20 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     )
   })
 
+  test('requires an HTTPS allowlist when booting in production', ({ assert }) => {
+    const result = runFixture(appPath, ['boot.ts', 'web'], {
+      NODE_ENV: 'production',
+      ORIGIN_GUARD_PUBLIC_ORIGIN: 'https://app.example',
+      ORIGIN_GUARD_ALLOWED_ORIGINS: 'https://admin.example,http://portal.example',
+    })
+    assert.notEqual(result.status, 0)
+    assert.notInclude(result.stdout, 'HTTP_START_REACHED')
+    assert.include(
+      result.stderr,
+      'config/origin_guard.ts allowedOrigins origin at position 2 must use HTTPS in production'
+    )
+  })
+
   test('stops web startup for an invalid allowlist without disclosing its contents', ({
     assert,
   }) => {

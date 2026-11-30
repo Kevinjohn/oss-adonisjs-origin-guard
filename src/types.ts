@@ -2,7 +2,7 @@
 export interface OriginGuardOptions {
   /** The application's canonical public origin. */
   publicOrigin: string
-  /** Additional origins as a comma-separated string or array of origin strings. */
+  /** Additional write origins as a comma-separated string or array. Production requires HTTPS. */
   allowedOrigins?: string | readonly string[]
   /** The application's runtime environment, which determines the HTTPS policy. */
   environment: 'production' | 'development' | 'test'
@@ -15,8 +15,8 @@ export interface OriginGuardConfig {
    */
   publicOrigin: string
   /**
-   * Further validated serialized origins trusted for writes, for example the result of
-   * `parseOrigins` for the CORS origin list.
+   * Further validated serialized origins trusted for writes. Use `defineConfig` to validate
+   * their syntax and enforce the environment's transport policy.
    */
   allowedOrigins?: readonly string[]
 }
