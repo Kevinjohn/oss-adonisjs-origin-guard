@@ -2,9 +2,17 @@
 
 ## Unreleased
 
-- `defineConfig` requires HTTPS for additional write origins in production.
-- Origin parsing validates bare origin syntax before URL normalization. Origin lists still accept
-  host case differences, default ports and a trailing root slash.
+## 0.6.0 - 2026-11-30
+
+- `defineConfig` requires HTTPS for each additional trusted write origin in production. Update
+  HTTP entries before starting the application, including console commands that boot the app.
+  Development and test allow HTTP additional origins.
+- Origin parsing checks bare syntax before URL normalization. Use explicit HTTP(S) origins with
+  no credentials, query, fragment or path beyond an optional root slash. The standalone list
+  parser still normalizes host case, default ports and a trailing root slash. The public origin
+  must already be serialized.
+- Document how to use verified proxy identities and network access controls for `trustProxy`.
+  `isPrivatePeer` checks address ranges.
 
 ## 0.5.0 - 2026-11-30
 

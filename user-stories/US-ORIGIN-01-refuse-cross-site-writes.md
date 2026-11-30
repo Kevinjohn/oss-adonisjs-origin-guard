@@ -11,12 +11,12 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 ## Acceptance criteria
 
-| Input            | Control                            | Required/default/conditions                                                                                                                                                                |
-| ---------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `publicOrigin`   | `OriginGuardConfig.publicOrigin`   | Required. A validated origin the application is served from, in the serialized form browsers send; [US-ORIGIN-02](US-ORIGIN-02-validate-public-origin.md) produces it during host startup. |
-| `allowedOrigins` | `OriginGuardConfig.allowedOrigins` | Optional; defaults to none. Further [validated serialized origins](US-ORIGIN-03-parse-trusted-origins.md) trusted for writes, produced during host startup.                                |
-| `Origin`         | Request header                     | Compared as sent; nothing is normalised. An empty value counts as absent.                                                                                                                  |
-| `Sec-Fetch-Site` | Request header                     | Decides the result only when `Origin` is absent or empty; only `same-origin` is accepted.                                                                                                  |
+| Input            | Control                            | Required/default/conditions                                                                                                                                                                                          |
+| ---------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `publicOrigin`   | `OriginGuardConfig.publicOrigin`   | Required. A validated origin the application is served from, in the serialized form browsers send; [US-ORIGIN-02](US-ORIGIN-02-validate-public-origin.md) produces it during host startup.                           |
+| `allowedOrigins` | `OriginGuardConfig.allowedOrigins` | Optional; defaults to none. Further [validated serialized origins](US-ORIGIN-03-parse-trusted-origins.md) trusted for writes. At application startup, `defineConfig` requires HTTPS for these origins in production. |
+| `Origin`         | Request header                     | Compared as sent; nothing is normalised. An empty value counts as absent.                                                                                                                                            |
+| `Sec-Fetch-Site` | Request header                     | Decides the result only when `Origin` is absent or empty; only `same-origin` is accepted.                                                                                                                            |
 
 - `GET`, `HEAD` and `OPTIONS` pass through without reading either header.
 - A non-empty Origin decides the outcome even when Sec-Fetch-Site disagrees. Any other method is accepted when `Origin` equals the public origin or an allowed origin exactly, or when `Origin` is absent or empty and `Sec-Fetch-Site` is `same-origin`.
@@ -30,7 +30,8 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 ```mermaid
 flowchart TD
-    A["Browser sends a request to the configured application"] --> B{"GET, HEAD or OPTIONS?"}
+    P["Application boots with validated write origins"] --> A["Browser sends a request to the configured application"]
+    A --> B{"GET, HEAD or OPTIONS?"}
     B -->|Yes| C["Request continues through the middleware stack"]
     B -->|No| D{"Origin present and not empty?"}
     D -->|Yes| E{"Origin is the public origin or an allowed origin?"}
@@ -43,10 +44,11 @@ flowchart TD
 
 ## Code flow
 
-Scope: the package middleware and standalone origin decision. The application owns its trusted origins and Shield configuration.
+Scope: the package middleware and standalone origin decision. The application owns its trusted origins and Shield configuration. Direct helper callers supply their own serialized origins.
 
 ```mermaid
 flowchart TD
+    O["defineConfig validates write origins when the host loads the config"] -.-> P
     P["OriginGuardMiddleware reads origin_guard from the injected Config"] --> X{"Configuration present?"}
     X -->|No| W["throw RuntimeException with setup guidance"]
     X -->|Yes| A["OriginGuardMiddleware.handle(ctx, next)"]
@@ -69,4 +71,4 @@ flowchart TD
     V -->|Host handles exception| K["Host chooses response"]
 ```
 
-**Code references:** [OriginGuardMiddleware](../src/origin_guard_middleware.ts), [isTrustedUnsafeOrigin](../src/origin_check.ts), [OriginGuardConfig](../src/types.ts), [default exception handler](../src/errors.ts).
+**Code references:** [Boot validation](US-ORIGIN-05-install-and-start.md#code-flow), [OriginGuardMiddleware](../src/origin_guard_middleware.ts), [isTrustedUnsafeOrigin](../src/origin_check.ts), [OriginGuardConfig](../src/types.ts), [default exception handler](../src/errors.ts).
