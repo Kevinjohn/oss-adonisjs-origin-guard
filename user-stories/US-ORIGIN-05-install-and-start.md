@@ -2,9 +2,9 @@
 
 As an application developer, I want Ace to install the origin-check middleware and the application to validate my trust settings during boot so that errors surface before the first write.
 
-**Status:** Operator.
+**Status:** Operator
 **Access:** Developer who controls the host's installation and configuration.
-**Entry:** Install the [v0.6.0 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
+**Entry:** Install the [v0.7.0 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
 **Documentation:** [Installation and host settings](../README.md#install).
 **Source:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [middleware](../src/origin_guard_middleware.ts).
 **Coverage:** [Scratch application and startup tests](../tests/configure.spec.ts) and [packed consumer checks](../bin/smoke_packed_package.sh).
@@ -17,11 +17,11 @@ As an application developer, I want Ace to install the origin-check middleware a
 | `ORIGIN_GUARD_ALLOWED_ORIGINS` | App environment setting | Optional. If omitted or empty, trusts no additional origins. [US-ORIGIN-03](US-ORIGIN-03-parse-trusted-origins.md) describes the list syntax. Every configured origin must use HTTPS in production. |
 | `NODE_ENV`                     | App environment setting | Required by the generated config; `development`, `production` or `test`. It selects the HTTPS policy for the public origin and the write allowlist.                                                 |
 
-- Installation requires Node 24+ and AdonisJS core 7. The Ace configure command uses the host's assembler to create `config/origin_guard.ts`, add environment schema entries and register the lazy server middleware.
-- If the host assembler is missing, configure logs an installation instruction, exits with code 1 and performs no codemods. Other import or codemod failures propagate; earlier completed changes are not rolled back.
-- Rerunning configure preserves an existing config and existing environment assignments. On either run, a setting already assigned in either `.env` or `.env.example` skips placeholder insertion for that setting in both files. The middleware is registered at the start of the server stack on the first run.
+- Installation requires Node 24+ and AdonisJS core 7. The Ace configure command uses the host’s assembler to create `config/origin_guard.ts`, add environment schema entries and register the lazy server middleware.
+- If the host assembler is missing, configure logs an installation instruction, exits with code 1 and performs no codemods. Other import failures propagate. Ace reports codemod failures with a nonzero exit, and earlier completed changes can remain. A kernel without a conventional literal `server.use([...])` stack can need a manual registration.
+- A normal rerun preserves an existing config file, environment schema entries and existing environment assignments. The host command’s optional `--force` (`-f`) replaces existing `config/origin_guard.ts` with the stub. For each key, configure adds empty placeholders only to existing environment files and only if neither has an assignment for that key. The assembler prepends a new middleware import to the literal server array and leaves a matching existing import in its current position.
 - `defineConfig` also rejects a non-object options input, an unsupported `environment`, or `allowedOrigins` other than a string or an array of strings. It checks the input object and environment, then validates the public origin and allowlist. The application loads the config at boot, including for console processes that boot the app. An invalid configured origin causes `InvalidArgumentsException` before startup completes. Errors name the config key and withhold the rejected value. The operator corrects the setting and retries.
-- With valid settings, a write with the public origin or a listed origin continues through the remaining server stack. A write with a foreign origin throws the middleware rejection exception and receives 403 by default. [US-ORIGIN-01](US-ORIGIN-01-refuse-cross-site-writes.md) describes the full request decision.
+- With valid settings, a write with the public origin or a listed origin continues through the remaining server stack. A write with a foreign origin throws the middleware rejection exception. The host HTTP handler determines the response body. [US-ORIGIN-01](US-ORIGIN-01-refuse-cross-site-writes.md) describes the full request decision.
 
 ## User flow
 
@@ -48,9 +48,15 @@ flowchart TD
     A["Ace runs configure(command)"] --> Q{"Import assembler code transformer"}
     Q -->|Missing assembler| Z["Log installation instruction; set exitCode 1 and return"]
     Q -->|Other failure| Y["Rethrow error"]
-    Q -->|Success| C["Codemods scaffold config, define env settings and register server middleware"]
-    C -->|Failure| W["Error propagates; earlier changes may remain"]
-    C --> E["Host sets public origin and optional allowlist"]
+    Q -->|Success| C["makeUsingStub creates config or replaces it when forced"]
+    C --> H["defineEnvValidations adds missing environment schema entries"]
+    H --> J["EnvEditor checks existing assignments and defineEnvVariables adds missing placeholders"]
+    J --> K["registerMiddleware prepends a new import or keeps the matching import"]
+    C -.-> W["Ace reports codemod error. Earlier changes can remain"]
+    H -.-> W
+    J -.-> W
+    K -.-> W
+    K --> E["Host sets public origin and optional allowlist"]
     E --> I["AdonisJS loads config/origin_guard.ts during app.boot()"]
     I --> V["The config imports the host environment module"]
     V -->|Settings available| B["defineConfig checks options, environment, public origin and allowlist input shape"]

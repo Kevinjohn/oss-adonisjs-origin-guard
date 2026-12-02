@@ -1,6 +1,6 @@
 # User story catalogue
 
-Describes the package entry points, host integration, boot checks and request decisions at v0.6.0 (source baseline `eb330503924e123081109a63e67483e65d153c8c`).
+Describes the package entry points, host integration, boot checks and request decisions for five public actions at source baseline `29bde16` (0.7.0).
 
 ## Index
 

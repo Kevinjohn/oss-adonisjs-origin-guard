@@ -2,7 +2,7 @@
 
 As an application operator, I want trusted origin entries validated and normalised so that host configuration can use explicit origins rather than a wildcard.
 
-**Status:** Operator.
+**Status:** Operator
 **Access:** Host code calling `parseOrigins`, or an operator setting `ORIGIN_GUARD_ALLOWED_ORIGINS` for `config/origin_guard.ts`.
 **Entry:** `parseOrigins(list)` is the standalone entry point. `defineConfig` uses the same entry validation when the application boots.
 **Documentation:** [Parse origins](../README.md#parse-origins).
@@ -11,12 +11,12 @@ As an application operator, I want trusted origin entries validated and normalis
 
 ## Acceptance criteria
 
-| Input            | Control               | Required/default/conditions                                                                                              |
-| ---------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `list`           | Argument 1            | Required string. Comma-separated; entries are trimmed and blank entries skipped. An empty string returns `[]`.           |
-| `allowedOrigins` | `defineConfig` option | Optional comma-separated string or array of origin strings. Omission and blank entries contribute no additional origins. |
+| Input            | Control               | Required/default/conditions                                                                                                                                                                  |
+| ---------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `list`           | Argument 1            | Required string. Comma-separated; entries are trimmed and blank entries skipped. An empty string returns `[]`.                                                                               |
+| `allowedOrigins` | `defineConfig` option | Optional comma-separated string or array of origin strings. A string is split on commas. In an array each element is one entry. Omission and blank entries contribute no additional origins. |
 
-- Config errors for wildcards and invalid entries name `config/origin_guard.ts allowedOrigins`.
+- `defineConfig` requires a string or an array containing only strings. It rejects an invalid shape before parsing any entry. Its errors for invalid shape, wildcards and invalid entries name `config/origin_guard.ts allowedOrigins`.
 - Each entry is returned in the serialized form a browser sends in `Origin` (for example a trailing `/` is dropped and the host is lower-cased).
 - `*` throws `InvalidArgumentsException` with `CORS requires explicit origins when credentials are enabled`.
 - Each entry must have a literal HTTP(S) scheme followed by an authority and an optional root slash. The parser rejects user information, backslashes, internal whitespace or control characters, other paths, query and fragment delimiters, and malformed URLs. Standalone parsing throws `InvalidArgumentsException` with `Invalid CORS origin at position <n>: expected a bare HTTP(S) origin`. The rejected value is omitted from diagnostics.
@@ -48,7 +48,8 @@ Scope covers package parsing and the write allowlist transport policy. The host 
 ```mermaid
 flowchart TD
     A["parseOrigins(list)"] --> X["Split string and supply CORS diagnostics"]
-    Y["defineConfig validates options, environment and public origin, then checks the allowlist shape"] --> Z["Split a string or use the array; supply config diagnostics and transport policy"]
+    Y["defineConfig validates options, environment and public origin, then checks the allowlist shape"] -->|Valid| Z["Split a string or use the array; supply config diagnostics and transport policy"]
+    Y -->|Invalid configuration| R["Throw InvalidArgumentsException before list parsing"]
     X --> P["parseOriginEntries"]
     Z --> P
     P --> B["Trim entries, retain original positions and remove blanks"]

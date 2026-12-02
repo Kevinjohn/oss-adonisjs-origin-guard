@@ -2,7 +2,7 @@
 
 As an application operator, I want AdonisJS to trust forwarded headers from verified reverse proxies so that the app can use the client address and protocol those proxies provide.
 
-**Status:** Operator.
+**Status:** Operator
 **Access:** Operator who controls `config/app.ts` and the proxy placement.
 **Entry:** Configure AdonisJS's `http.trustProxy` with the host's verified reverse-proxy identities. Host code can call `isPrivatePeer(address)` as an address-range check.
 **Documentation:** [Trust a proxy](../README.md#trust-a-proxy).
@@ -17,7 +17,7 @@ As an application operator, I want AdonisJS to trust forwarded headers from veri
 
 - Returns true for `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1` and `fc00::/7`, including IPv4-mapped IPv6 such as `::ffff:10.0.0.1`.
 - Returns false for every other address, and for anything that is not an IP address. A malformed address string returns false.
-- AdonisJS checks the immediate socket peer when deciding whether to use forwarded host and protocol metadata (a TLS socket already determines HTTPS). Its client-IP lookup can walk the `X-Forwarded-For` address chain and stops at the first untrusted address. This package tests the address predicate, not the framework's forwarded-header processing.
+- AdonisJS checks the immediate socket peer when deciding whether to use forwarded host and protocol metadata (a TLS socket already determines HTTPS). Its client-IP lookup can walk the `X-Forwarded-For` address chain and stops at the first untrusted address. The address predicate is exercised in the package tests. AdonisJS owns forwarded-header processing.
 - Match the immediate peer against the intended proxy addresses and use network access controls to keep untrusted clients out of the accepted path. On a shared network, unrelated workloads can have private addresses. The helper establishes range membership. The host verifies proxy identity.
 
 ## User flow
@@ -45,4 +45,4 @@ flowchart TD
     E --> F["Return range membership to host"]
 ```
 
-**Code references:** [isPrivatePeer](../src/private_peer.ts).
+**Code references:** [isPrivatePeer](../src/private_peer.ts), [host proxy configuration](../README.md#trust-a-proxy).

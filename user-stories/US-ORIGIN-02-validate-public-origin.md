@@ -2,9 +2,9 @@
 
 As an application operator, I want to validate the public origin so that a malformed or insecure setting is rejected before use.
 
-**Status:** Operator.
+**Status:** Operator
 **Access:** Host code calling the helper, or an operator setting the public origin read by `config/origin_guard.ts`.
-**Entry:** `resolvePublicOrigin(value, environment, variable)`; `defineConfig` calls it during application boot. Hosts may also call it directly.
+**Entry:** `resolvePublicOrigin(value, environment, variable)`; `defineConfig` calls it during application boot. Hosts using only this helper can call it directly with no Origin Guard installation hook or middleware registration.
 **Documentation:** [Parse origins](../README.md#parse-origins).
 **Source:** [origins](../src/origins.ts).
 **Coverage:** [Origin tests](../tests/origins.spec.ts).
@@ -14,7 +14,7 @@ As an application operator, I want to validate the public origin so that a malfo
 | Input         | Control    | Required/default/conditions                                                                                                                                                      |
 | ------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `value`       | Argument 1 | Required. Must have bare HTTP(S) syntax and exactly equal its own serialized origin, for example `https://app.example`: no credentials, trailing slash, path, query or fragment. |
-| `environment` | Argument 2 | Required. `production`, `development` or `test`.                                                                                                                                 |
+| `environment` | Argument 2 | Required. The public type allows `production`, `development` or `test`. `defineConfig` validates that set before calling this helper.                                            |
 | `variable`    | Argument 3 | Required. The setting's name, used only in error messages.                                                                                                                       |
 
 - A valid value returns `{ origin, secure }`, where `secure` is true for HTTPS.
