@@ -2,12 +2,12 @@
 
 As an application developer, I want browser writes from untrusted origins refused before they reach my routes so that a hostile page cannot make a signed-in user change data, without issuing or checking a CSRF token.
 
-**Status:** Current.
+**Status:** Current
 **Access:** Application developer who controls `start/kernel.ts` and the host's origin settings. Applies to every request through the server middleware stack. Hosts can also call the exported decision helper directly.
 **Entry:** [Ace configure](US-ORIGIN-05-install-and-start.md) registers the package middleware in `start/kernel.ts`. Hosts can call `isTrustedUnsafeOrigin({ origin, fetchSite }, config)` directly to get a boolean for the two optional headers.
 **Documentation:** [Refuse cross-site writes](../README.md#refuse-cross-site-writes).
 **Source:** [Middleware](../src/origin_guard_middleware.ts) and [origin decision](../src/origin_check.ts).
-**Coverage:** [Origin-check tests](../tests/origin_check.spec.ts).
+**Coverage:** [Origin-check tests](../tests/origin_check.spec.ts) and [HTTP startup fixture](../tests/configure.spec.ts).
 
 ## Acceptance criteria
 
@@ -21,7 +21,7 @@ As an application developer, I want browser writes from untrusted origins refuse
 - `GET`, `HEAD` and `OPTIONS` pass through without reading either header.
 - A non-empty Origin decides the outcome even when Sec-Fetch-Site disagrees. Any other method is accepted when `Origin` equals the public origin or an allowed origin exactly, or when `Origin` is absent or empty and `Sec-Fetch-Site` is `same-origin`.
 - If `origin_guard` configuration is missing, middleware construction throws `RuntimeException` with setup guidance.
-- Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, throws `E_ORIGIN_GUARD_REJECTED` and stops the rest of the stack. Its default handler sends `403` and `{ "error": "Cross-site request rejected." }`. A host exception handler can customise the response.
+- Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, throws `E_ORIGIN_GUARD_REJECTED` and stops the rest of the stack. The exception has status `403`. The built-in AdonisJS server fallback sends the exception message as text when no app handler is registered. An app handler delegating to the exception’s `handle` sends `403` with `{ "error": "Cross-site request rejected." }`. An app handler can render its own response.
 - `Host` and the request protocol are never consulted. A non-browser client without fetch metadata can supply a trusted `Origin`.
 - The host supplies validated configuration at startup. The middleware compares request headers with that configuration and does not revalidate configured origins per request.
 - The host turns off Shield's token-based CSRF if this middleware replaces it; the package does not. The host must keep GET, HEAD and OPTIONS free of state-changing actions and apply authentication and authorisation separately.
@@ -67,8 +67,9 @@ flowchart TD
     G -->|Yes| N
     G -->|No| H["throw E_ORIGIN_GUARD_REJECTED"]
     H --> V["Hand off to the HTTP exception handler"]
-    V -->|Default| J["OriginGuardRejectedException.handle sends 403 JSON"]
-    V -->|Host handles exception| K["Host chooses response"]
+    V -->|No app handler| L["AdonisJS server fallback sends 403 and message text"]
+    V -->|App delegates to the exception| J["OriginGuardRejectedException.handle sends 403 JSON"]
+    V -->|App handles exception itself| K["App chooses response"]
 ```
 
 **Code references:** [Boot validation](US-ORIGIN-05-install-and-start.md#code-flow), [OriginGuardMiddleware](../src/origin_guard_middleware.ts), [isTrustedUnsafeOrigin](../src/origin_check.ts), [OriginGuardConfig](../src/types.ts), [default exception handler](../src/errors.ts).

@@ -1,5 +1,7 @@
 # Reference
 
+Source baseline `29bde16` (0.7.0).
+
 ## Actors and boundaries
 
 - **Application developer**: runs the Ace configure hook and owns the origin settings in the generated config.
@@ -14,7 +16,7 @@
 - Optional address-range check for the host proxy policy: [`src/private_peer.ts`](../src/private_peer.ts).
 - Production HTTPS policy for configured write origins: [defineConfig](../src/define_config.ts).
 - Contracts and host wiring examples: [README](../README.md). See also the [integration decisions](../DECISIONS.md) for installation and consumer adoption.
-- Test evidence: [`tests/origin_check.spec.ts`](../tests/origin_check.spec.ts), [`tests/origins.spec.ts`](../tests/origins.spec.ts), [`tests/private_peer.spec.ts`](../tests/private_peer.spec.ts).
+- Test evidence: [`tests/origin_check.spec.ts`](../tests/origin_check.spec.ts), [`tests/origins.spec.ts`](../tests/origins.spec.ts), [`tests/private_peer.spec.ts`](../tests/private_peer.spec.ts), [startup and real HTTP fixture](../tests/configure.spec.ts).
 
 ## Availability
 
