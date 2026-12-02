@@ -1,9 +1,9 @@
 # US-ORIGIN-03 — Parse the trusted origin list
 
-As an application operator, I want a comma-separated list of trusted origins validated and normalised when the application starts so that CORS and the origin check trust exactly the origins I meant, never a wildcard.
+As an application operator, I want trusted origin entries validated and normalised so that host configuration can use explicit origins rather than a wildcard.
 
 **Status:** Operator.
-**Access:** Operator who sets `ORIGIN_GUARD_ALLOWED_ORIGINS`; the application reads the setting in `config/origin_guard.ts`.
+**Access:** Host code calling `parseOrigins`, or an operator setting `ORIGIN_GUARD_ALLOWED_ORIGINS` for `config/origin_guard.ts`.
 **Entry:** `parseOrigins(list)` is the standalone entry point. `defineConfig` uses the same entry validation when the application boots.
 **Documentation:** [Parse origins](../README.md#parse-origins).
 **Source:** [origins](../src/origins.ts).
@@ -30,14 +30,15 @@ The returned array preserves entry order and duplicates. Parsing stops at the fi
 
 ```mermaid
 flowchart TD
-    A["Operator sets the trusted origin list"] --> B["Application starts and parses it"]
-    B --> C{"Any entry is a wildcard or not a bare HTTP(S) origin?"}
-    C -->|Yes| D["Boot stops with a parsing error; correct the setting"]
-    D --> A
-    C -->|No| F{"Production write allowlist with an HTTP origin?"}
-    F -->|Yes| X["Boot stops with an HTTPS error for that entry"]
+    A["Host supplies a trusted origin list"] --> B["Parse it directly or validate the write allowlist at startup"]
+    B --> C{"Next nonblank entry?"}
+    C -->|No| E["Caller receives the serialized origins"]
+    C -->|Yes| D{"Wildcard or invalid bare origin?"}
+    D -->|Yes| X["Parsing throws an error; correct the input"]
+    D -->|No| F{"Production write allowlist with an HTTP origin?"}
+    F -->|Yes| X
+    F -->|No| C
     X --> A
-    F -->|No| E["Application receives the parsed origins"]
 ```
 
 ## Code flow
@@ -47,7 +48,7 @@ Scope covers package parsing and the write allowlist transport policy. The host 
 ```mermaid
 flowchart TD
     A["parseOrigins(list)"] --> X["Split string and supply CORS diagnostics"]
-    Y["defineConfig validates and splits the string or accepts the array"] --> Z["Supply config diagnostics and transport policy"]
+    Y["defineConfig validates options, environment and public origin, then checks the allowlist shape"] --> Z["Split a string or use the array; supply config diagnostics and transport policy"]
     X --> P["parseOriginEntries"]
     Z --> P
     P --> B["Trim entries, retain original positions and remove blanks"]

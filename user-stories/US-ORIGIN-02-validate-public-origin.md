@@ -1,9 +1,9 @@
 # US-ORIGIN-02 — Validate the public origin
 
-As an application operator, I want the origin my application is served from checked when the application starts so that a malformed or insecure setting stops the boot instead of weakening the origin check.
+As an application operator, I want to validate the public origin so that a malformed or insecure setting is rejected before use.
 
 **Status:** Operator.
-**Access:** Operator who sets the public origin in the environment. The app reads the setting in `config/origin_guard.ts`.
+**Access:** Host code calling the helper, or an operator setting the public origin read by `config/origin_guard.ts`.
 **Entry:** `resolvePublicOrigin(value, environment, variable)`; `defineConfig` calls it during application boot. Hosts may also call it directly.
 **Documentation:** [Parse origins](../README.md#parse-origins).
 **Source:** [origins](../src/origins.ts).
@@ -29,12 +29,12 @@ The comparison uses the complete input string. Host case, an explicit default po
 
 ```mermaid
 flowchart TD
-    A["Operator sets the public URL"] --> B["Application starts and validates it"]
+    A["Host supplies the public origin and environment"] --> B["Validate at application startup or call the helper directly"]
     B --> C{"Bare HTTP(S) origin in serialized form?"}
-    C -->|No| D["Boot stops with a bare-origin error; correct the setting"]
+    C -->|No| D["Validation throws a bare-origin error; correct the setting"]
     C -->|Yes| E{"HTTPS, or HTTP in development/test on localhost, 127.0.0.1 or [::1]?"}
-    E -->|No| F["Boot stops with an HTTPS error; correct the setting"]
-    E -->|Yes| G["Application uses the validated public origin"]
+    E -->|No| F["Validation throws an HTTPS error; correct the setting"]
+    E -->|Yes| G["Helper returns the origin and HTTPS flag to the caller"]
     D --> A
     F --> A
 ```
@@ -45,13 +45,18 @@ Scope: package validation; reading the setting and using `secure` are host-owned
 
 ```mermaid
 flowchart TD
-    A["resolvePublicOrigin(value, environment, variable)"] --> B{"parseBareOrigin accepts the syntax before parsing the URL?"}
+    H["defineConfig(options) validates options and environment"] --> A["resolvePublicOrigin(value, environment, variable)"]
+    J["Host calls resolvePublicOrigin directly"] --> A
+    A --> B{"parseBareOrigin accepts the syntax before parsing the URL?"}
     B -->|No| D["throw variable must be a bare HTTP(S) origin"]
     B -->|Yes| C{"url.origin === value?"}
     C -->|No| D
     C -->|Yes| E{"protocol not https and (production or hostname not loopback)?"}
     E -->|Yes| F["throw production or development/test HTTPS error"]
     E -->|No| G["return { origin, secure }"]
+    G --> K{"Caller?"}
+    K -->|defineConfig| L["Retain origin and continue validating allowlist"]
+    K -->|Direct host call| M["Return both fields to host"]
 ```
 
 **Code references:** [defineConfig](../src/define_config.ts), [resolvePublicOrigin and parseBareOrigin](../src/origins.ts), [PublicOrigin](../src/types.ts).

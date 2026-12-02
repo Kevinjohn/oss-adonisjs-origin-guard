@@ -154,3 +154,5 @@ observations separately. Recheck introduced defects and invalidated review evide
 acceptance for unaffected content. Closing the latest finding list establishes that list's closure;
 a catalogue-wide baseline claim needs reconciliation of the agreed catalogue scope. Preserve the
 requested merge boundary; catalogue work grants no merge permission.
+
+For a full Code flow sign-off, record one evidence row per story, including unchanged flows: initial trace, material paths and whether the complete flow is verified, verified to a named handoff, or unverified with the missing evidence. A catalogue baseline also requires a capability inventory and dispositions for existing stories.
