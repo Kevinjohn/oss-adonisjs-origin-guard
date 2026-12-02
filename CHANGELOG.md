@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-02
+
+- Refresh the user-story catalogue against the current implementation.
+
 ## 0.6.0 - 2026-11-30
 
 - `defineConfig` requires HTTPS for each additional trusted write origin in production. Update
