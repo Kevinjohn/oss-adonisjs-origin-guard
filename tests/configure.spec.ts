@@ -272,5 +272,12 @@ test.group('Ace configure with the Vite middleware', (group) => {
     assert.equal(result.status, 0, result.stderr || result.stdout)
     const kernel = readFileSync(join(appPath, 'start/kernel.ts'), 'utf8')
     assert.include(kernel, `  ${cors},\n  () => import('${middlewarePath}'),\n  ${vite}\n])`)
+
+    // A rerun leaves an existing registration where the application put it.
+    const hostKernel = `import server from '@adonisjs/core/services/server'\n\nserver.use([${cors}, ${vite}, () => import('${middlewarePath}')])\n`
+    writeFileSync(join(appPath, 'start/kernel.ts'), hostKernel)
+    const rerun = runFixture(appPath, ['ace.ts', 'configure', packageName])
+    assert.equal(rerun.status, 0, rerun.stderr || rerun.stdout)
+    assert.equal(readFileSync(join(appPath, 'start/kernel.ts'), 'utf8'), hostKernel)
   })
 })
