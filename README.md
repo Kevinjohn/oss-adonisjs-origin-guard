@@ -89,6 +89,10 @@ also have private addresses.
 If Origin Guard replaces Shield's token-based CSRF, disable Shield's CSRF check. Clients
 without browser fetch metadata can send a trusted `Origin` header on unsafe requests.
 
+To diagnose a rejected write, read the `warn` log line "Cross-site request rejected.": it records
+the request's `origin` and `fetchSite`. An `Origin` that is your own site under another spelling,
+such as a `www` host or a different port, belongs in `ORIGIN_GUARD_ALLOWED_ORIGINS`.
+
 ## Package API
 
 Import `defineConfig`, `parseOrigins`, `resolvePublicOrigin`,

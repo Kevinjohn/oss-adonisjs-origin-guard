@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Rejected writes log the request's `Origin` and `Sec-Fetch-Site` at `warn`, so a misconfigured
+  origin (such as a `www` alias missing from `allowedOrigins`) can be told apart from an attack.
+
 ## 0.7.0 - 2026-12-02
 
 - Refresh the user-story catalogue against the current implementation.
