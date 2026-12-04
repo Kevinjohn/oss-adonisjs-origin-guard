@@ -5,6 +5,7 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { Config } from '@adonisjs/core/config'
 import { RuntimeException } from '@adonisjs/core/exceptions'
+import type { Logger } from '@adonisjs/core/logger'
 import {
   E_ORIGIN_GUARD_REJECTED,
   OriginGuardRejectedException,
@@ -234,6 +235,59 @@ test.group('OriginGuardMiddleware', () => {
       )
       assert.isFalse(reached)
     })
+})
+
+test.group('OriginGuardRejectedException', () => {
+  async function reportRejection(headers: Record<string, string>) {
+    const middleware = new OriginGuardMiddleware(new Config({ origin_guard: config }))
+    const req = new IncomingMessage(new Socket())
+    req.method = 'POST'
+    req.url = '/heroes'
+    req.headers = headers
+    const res = new ServerResponse(req)
+    const logged: { level: string; args: unknown[] }[] = []
+    const logger = Object.fromEntries(
+      ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'log'].map((level) => [
+        level,
+        (...args: unknown[]) => logged.push({ level, args }),
+      ])
+    ) as unknown as Logger
+    const ctx = new HttpContextFactory()
+      .merge({ request: new RequestFactory().merge({ req, res }).create(), logger })
+      .create()
+
+    const error = await middleware.handle(ctx, async () => {}).catch((caught: unknown) => caught)
+    if (!(error instanceof E_ORIGIN_GUARD_REJECTED)) throw new Error('expected a rejection')
+    const rejected: OriginGuardRejectedException = error
+    rejected.report(rejected, ctx)
+    return logged
+  }
+
+  test('reports the rejected Origin and Sec-Fetch-Site at warn', async ({ assert }) => {
+    const logged = await reportRejection({
+      'origin': 'https://www.wayne.example',
+      'sec-fetch-site': 'same-origin',
+    })
+    assert.deepEqual(logged, [
+      {
+        level: 'warn',
+        args: [
+          { origin: 'https://www.wayne.example', fetchSite: 'same-origin' },
+          'Cross-site request rejected.',
+        ],
+      },
+    ])
+  })
+
+  test('caps oversized header values in the report', async ({ assert }) => {
+    const origin = `https://${'a'.repeat(10_000)}.example`
+    const fetchSite = 'x'.repeat(10_000)
+    const logged = await reportRejection({ 'origin': origin, 'sec-fetch-site': fetchSite })
+    assert.deepEqual(logged[0]?.args[0], {
+      origin: origin.slice(0, 512),
+      fetchSite: fetchSite.slice(0, 512),
+    })
+  })
 })
 
 test.group('errors namespace', () => {

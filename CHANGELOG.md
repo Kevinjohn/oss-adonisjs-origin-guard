@@ -11,6 +11,10 @@
   that is not an array of serialized origins. Configs built with `defineConfig` are unaffected.
 - Export the `errors` namespace: `import { errors } from '@kevinjohn/adonisjs-origin-guard'`, then
   recognise a rejection with `error instanceof errors.E_ORIGIN_GUARD_REJECTED`.
+- Rejected writes log the request's `Origin` and `Sec-Fetch-Site` at `warn`, so a misconfigured
+  origin (such as a `www` alias missing from `allowedOrigins`) can be told apart from an attack.
+  The exception reports itself, so an app exception handler's `context()` and `getErrorLogLevel()`
+  overrides no longer apply to this line; `ignoreStatuses` and `ignoreCodes` still do.
 
 ## 0.7.0 - 2026-12-02
 
