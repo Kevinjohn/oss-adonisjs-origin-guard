@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- `isTrustedUnsafeOrigin` trusts additional origins only from an array. Pass a comma-separated
+  string through `defineConfig` or `parseOrigins` first.
+- `isTrustedUnsafeOrigin` never trusts `Origin: null`, even when `publicOrigin` or
+  `allowedOrigins` lists `'null'`.
+- `OriginGuardMiddleware` throws `RuntimeException` when `config/origin_guard.ts` exports origins
+  `defineConfig` would not produce: a public origin that is not serialized, or `allowedOrigins`
+  that is not an array of serialized origins. Configs built with `defineConfig` are unaffected.
+- Export the `errors` namespace: `import { errors } from '@kevinjohn/adonisjs-origin-guard'`, then
+  recognise a rejection with `error instanceof errors.E_ORIGIN_GUARD_REJECTED`.
 - Rejected writes log the request's `Origin` and `Sec-Fetch-Site` at `warn`, so a misconfigured
   origin (such as a `www` alias missing from `allowedOrigins`) can be told apart from an attack.
   The exception reports itself, so an app exception handler's `context()` and `getErrorLogLevel()`

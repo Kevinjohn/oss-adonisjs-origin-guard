@@ -8,7 +8,8 @@ import { RuntimeException } from '@adonisjs/core/exceptions'
 import type { Logger } from '@adonisjs/core/logger'
 import {
   E_ORIGIN_GUARD_REJECTED,
-  type OriginGuardRejectedException,
+  OriginGuardRejectedException,
+  errors,
   isTrustedUnsafeOrigin,
 } from '../index.ts'
 import OriginGuardMiddleware from '../src/origin_guard_middleware.ts'
@@ -102,6 +103,26 @@ test.group('isTrustedUnsafeOrigin', () => {
     assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://wayne.example' }, only))
     assert.isFalse(isTrustedUnsafeOrigin({ origin: 'http://localhost:5173' }, only))
   })
+
+  test('trusts no additional origin from an unvalidated allowedOrigins string', ({ assert }) => {
+    const raw = {
+      publicOrigin: 'https://app.example',
+      allowedOrigins: 'https://admin.example.com' as unknown as readonly string[],
+    }
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.co' }, raw))
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.com' }, raw))
+    assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://app.example' }, raw))
+  })
+
+  test('never trusts Origin null, even when a config lists it', ({ assert }) => {
+    assert.isFalse(
+      isTrustedUnsafeOrigin(
+        { origin: 'null' },
+        { publicOrigin: 'https://app.example', allowedOrigins: ['null'] }
+      )
+    )
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'null' }, { publicOrigin: 'null' }))
+  })
 })
 
 test.group('OriginGuardMiddleware', () => {
@@ -112,6 +133,49 @@ test.group('OriginGuardMiddleware', () => {
       () => new OriginGuardMiddleware(new Config({})),
       RuntimeException,
       'Missing config/origin_guard.ts configuration'
+    )
+  })
+
+  test('throws RuntimeException for a {name}')
+    .with([
+      {
+        name: 'raw allowedOrigins string',
+        origins: {
+          publicOrigin: 'https://app.example',
+          allowedOrigins: 'https://admin.example.com',
+        },
+        key: 'allowedOrigins',
+      },
+      {
+        name: 'listed Origin null',
+        origins: { publicOrigin: 'https://app.example', allowedOrigins: ['null'] },
+        key: 'allowedOrigins',
+      },
+      {
+        name: 'public origin with a trailing slash',
+        origins: { publicOrigin: 'https://app.example/' },
+        key: 'publicOrigin',
+      },
+      {
+        name: 'public origin that is not a string',
+        origins: { publicOrigin: 42 },
+        key: 'publicOrigin',
+      },
+    ])
+    .run(({ assert }, { origins, key }) => {
+      assert.throws(
+        () => new OriginGuardMiddleware(new Config({ origin_guard: origins })),
+        RuntimeException,
+        `config/origin_guard.ts ${key}`
+      )
+    })
+
+  test('accepts a validated config without allowed origins', ({ assert }) => {
+    assert.doesNotThrow(
+      () =>
+        new OriginGuardMiddleware(
+          new Config({ origin_guard: { publicOrigin: 'https://wayne.example' } })
+        )
     )
   })
 
@@ -223,5 +287,12 @@ test.group('OriginGuardRejectedException', () => {
       origin: origin.slice(0, 512),
       fetchSite: fetchSite.slice(0, 512),
     })
+  })
+})
+
+test.group('errors namespace', () => {
+  test('exports the rejection exception from the package root', ({ assert }) => {
+    assert.strictEqual(errors.E_ORIGIN_GUARD_REJECTED, E_ORIGIN_GUARD_REJECTED)
+    assert.strictEqual(errors.OriginGuardRejectedException, OriginGuardRejectedException)
   })
 })

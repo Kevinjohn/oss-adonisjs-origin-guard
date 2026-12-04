@@ -10,8 +10,8 @@ The five rows map observable package or host actions to their stories at source 
 | [US-ORIGIN-04](US-ORIGIN-04-trust-private-proxy.md)      | Verify proxy peers for forwarded headers, with an optional private-range check                                 | Host deployment controls and AdonisJS `trustProxy`                               | Operator | Existing  |
 | [US-ORIGIN-05](US-ORIGIN-05-install-and-start.md)        | Install and configure the origin-check middleware before application startup                                   | Host application developer                                                       | Operator | Existing  |
 
-Public exports mapped: `isTrustedUnsafeOrigin`, `OriginGuardConfig`, `UnsafeRequestHeaders` and `E_ORIGIN_GUARD_REJECTED` / `OriginGuardRejectedException`
-(US-ORIGIN-01), `resolvePublicOrigin` and `PublicOrigin` (US-ORIGIN-02), `parseOrigins`
+Public exports mapped: `isTrustedUnsafeOrigin`, `OriginGuardConfig`, `UnsafeRequestHeaders`, `E_ORIGIN_GUARD_REJECTED` / `OriginGuardRejectedException` and the
+`errors` namespace (US-ORIGIN-01), `resolvePublicOrigin` and `PublicOrigin` (US-ORIGIN-02), `parseOrigins`
 (US-ORIGIN-03), `isPrivatePeer` (US-ORIGIN-04), `configure`, `stubsRoot`, `defineConfig`,
 `OriginGuardOptions` and the default middleware class under `./origin_guard_middleware`
 (US-ORIGIN-05). The root and `./types` expose the public types.
