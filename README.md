@@ -14,7 +14,7 @@ Origin and proxy-peer security for AdonisJS 7 applications:
 
 Origin Guard uses the `Origin` and `Sec-Fetch-Site` headers that browsers can send to reject
 cross-site writes without issuing CSRF form tokens. It validates configured origins at boot and
-checks requests in the server middleware stack, after the middleware already there, such as CORS.
+checks requests in the server middleware stack, after CORS and before the Vite development server.
 
 ## Why use it
 
@@ -43,7 +43,9 @@ node ace configure @kevinjohn/adonisjs-origin-guard
 `ORIGIN_GUARD_ALLOWED_ORIGINS` to `start/env.ts` (and placeholders to `.env` / `.env.example`), and
 registers `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware` at the end of the server
 middleware stack in `start/kernel.ts`, after CORS, so a refused write carries CORS headers and the
-browser can read the `403`. The CORS origin list is separate: an origin listed only in
+browser can read the `403`. When the stack lists `@adonisjs/vite/vite_middleware`, the guard goes
+just before it, so writes that Vite's `server.proxy` or plugin middleware would answer in
+development are checked first. Keep that order if you edit the stack by hand. The CORS origin list is separate: an origin listed only in
 `config/cors.ts` can read but its writes are refused. Pass the same list to both with
 `parseOrigins(env.get('ORIGIN_GUARD_ALLOWED_ORIGINS') ?? '')` in `config/cors.ts`. After configure, set `ORIGIN_GUARD_PUBLIC_ORIGIN` to your app's public origin
 before running any process that boots the app. Leave `ORIGIN_GUARD_ALLOWED_ORIGINS` unset or blank

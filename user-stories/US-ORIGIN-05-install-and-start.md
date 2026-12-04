@@ -19,7 +19,7 @@ As an application developer, I want Ace to install the origin-check middleware a
 
 - Installation requires Node 24+ and AdonisJS core 7. The Ace configure command uses the host’s assembler to create `config/origin_guard.ts`, add environment schema entries and register the lazy server middleware.
 - If the host assembler is missing, configure logs an installation instruction, exits with code 1 and performs no codemods. Other import failures propagate. Ace reports codemod failures with a nonzero exit, and earlier completed changes can remain. A kernel without a conventional literal `server.use([...])` stack can need a manual registration.
-- A normal rerun preserves an existing config file, environment schema entries and existing environment assignments. The host command’s optional `--force` (`-f`) replaces existing `config/origin_guard.ts` with the stub. For each key, configure adds empty placeholders only to existing environment files and only if neither has an assignment for that key. The assembler appends a new middleware import to the literal server array, after existing server middleware such as CORS, and leaves a matching existing import in its current position.
+- A normal rerun preserves an existing config file, environment schema entries and existing environment assignments. The host command’s optional `--force` (`-f`) replaces existing `config/origin_guard.ts` with the stub. For each key, configure adds empty placeholders only to existing environment files and only if neither has an assignment for that key. The assembler appends a new middleware import to the literal server array, after existing server middleware such as CORS, and leaves a matching existing import in its current position. Configure then moves a new import to just before `@adonisjs/vite/vite_middleware` when the array lists it, so the Vite development server's proxy and plugin middleware cannot answer a write before the check.
 - `defineConfig` also rejects a non-object options input, an unsupported `environment`, or `allowedOrigins` other than a string or an array of strings. It checks the input object and environment, then validates the public origin and allowlist. The application loads the config at boot, including for console processes that boot the app. An invalid configured origin causes `InvalidArgumentsException` before startup completes. Errors name the config key and withhold the rejected value. The operator corrects the setting and retries.
 - With valid settings, a write with the public origin or a listed origin continues through the remaining server stack. A write with a foreign origin throws the middleware rejection exception. The host HTTP handler determines the response body. [US-ORIGIN-01](US-ORIGIN-01-refuse-cross-site-writes.md) describes the full request decision.
 
@@ -51,7 +51,7 @@ flowchart TD
     Q -->|Success| C["makeUsingStub creates config or replaces it when forced"]
     C --> H["defineEnvValidations adds missing environment schema entries"]
     H --> J["EnvEditor checks existing assignments and defineEnvVariables adds missing placeholders"]
-    J --> K["registerMiddleware appends a new import or keeps the matching import"]
+    J --> K["registerMiddleware appends a new import, placed before Vite when listed, or keeps the matching import"]
     C -.-> W["Ace reports codemod error. Earlier changes can remain"]
     H -.-> W
     J -.-> W
