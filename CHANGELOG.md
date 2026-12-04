@@ -9,6 +9,8 @@
 - `OriginGuardMiddleware` throws `RuntimeException` when `config/origin_guard.ts` exports origins
   `defineConfig` would not produce: a public origin that is not serialized, or `allowedOrigins`
   that is not an array of serialized origins. Configs built with `defineConfig` are unaffected.
+- Export the `errors` namespace: `import { errors } from '@kevinjohn/adonisjs-origin-guard'`, then
+  recognise a rejection with `error instanceof errors.E_ORIGIN_GUARD_REJECTED`.
 
 ## 0.7.0 - 2026-12-02
 
