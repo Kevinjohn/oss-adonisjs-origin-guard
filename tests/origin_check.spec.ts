@@ -174,12 +174,12 @@ test.group('OriginGuardMiddleware', () => {
 })
 
 test.group('OriginGuardRejectedException', () => {
-  test('reports the rejected Origin and Sec-Fetch-Site at warn', async ({ assert }) => {
+  async function reportRejection(headers: Record<string, string>) {
     const middleware = new OriginGuardMiddleware(new Config({ origin_guard: config }))
     const req = new IncomingMessage(new Socket())
     req.method = 'POST'
     req.url = '/heroes'
-    req.headers = { 'origin': 'https://www.wayne.example', 'sec-fetch-site': 'same-origin' }
+    req.headers = headers
     const res = new ServerResponse(req)
     const logged: { level: string; args: unknown[] }[] = []
     const logger = Object.fromEntries(
@@ -193,10 +193,17 @@ test.group('OriginGuardRejectedException', () => {
       .create()
 
     const error = await middleware.handle(ctx, async () => {}).catch((caught: unknown) => caught)
-    assert.instanceOf(error, E_ORIGIN_GUARD_REJECTED)
-    const rejected = error as OriginGuardRejectedException
+    if (!(error instanceof E_ORIGIN_GUARD_REJECTED)) throw new Error('expected a rejection')
+    const rejected: OriginGuardRejectedException = error
     rejected.report(rejected, ctx)
+    return logged
+  }
 
+  test('reports the rejected Origin and Sec-Fetch-Site at warn', async ({ assert }) => {
+    const logged = await reportRejection({
+      'origin': 'https://www.wayne.example',
+      'sec-fetch-site': 'same-origin',
+    })
     assert.deepEqual(logged, [
       {
         level: 'warn',
@@ -206,5 +213,15 @@ test.group('OriginGuardRejectedException', () => {
         ],
       },
     ])
+  })
+
+  test('caps oversized header values in the report', async ({ assert }) => {
+    const origin = `https://${'a'.repeat(10_000)}.example`
+    const fetchSite = 'x'.repeat(10_000)
+    const logged = await reportRejection({ 'origin': origin, 'sec-fetch-site': fetchSite })
+    assert.deepEqual(logged[0]?.args[0], {
+      origin: origin.slice(0, 512),
+      fetchSite: fetchSite.slice(0, 512),
+    })
   })
 })

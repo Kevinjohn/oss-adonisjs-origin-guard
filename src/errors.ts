@@ -6,7 +6,7 @@ import type { HttpContext } from '@adonisjs/core/http'
  * Applications can catch `E_ORIGIN_GUARD_REJECTED` in their HTTP exception handler to customise
  * the response for Inertia, Edge or API clients. The default `handle()` answers every request with
  * `403` and `{ error }` JSON, bypassing status pages and content negotiation unless the application
- * intercepts `E_ORIGIN_GUARD_REJECTED`. `report()` logs the request's `Origin` and `Sec-Fetch-Site`
+ * intercepts `E_ORIGIN_GUARD_REJECTED`. `report()` logs the request's `Origin` and `Sec-Fetch-Site`, each cut to 512 characters,
  * at `warn` through the request logger, which carries `request_id`. It replaces the exception
  * handler's default report, so a handler's `context()` and `getErrorLogLevel()` overrides do not
  * apply to this exception; its `ignoreStatuses` and `ignoreCodes` still do.
@@ -21,8 +21,10 @@ export class OriginGuardRejectedException extends Exception {
   }
 
   report(error: this, ctx: HttpContext) {
+    // Any real origin fits; the cap keeps a flood of oversized headers from inflating the log.
+    const logged = (name: string) => ctx.request.header(name)?.slice(0, 512)
     ctx.logger.warn(
-      { origin: ctx.request.header('origin'), fetchSite: ctx.request.header('sec-fetch-site') },
+      { origin: logged('origin'), fetchSite: logged('sec-fetch-site') },
       error.message
     )
   }
