@@ -13,6 +13,11 @@ function parseBareOrigin(value: string): URL | undefined {
   }
 }
 
+/** Whether a value is a bare HTTP(S) origin already in the serialized form browsers send. */
+export function isSerializedOrigin(value: unknown): boolean {
+  return typeof value === 'string' && parseBareOrigin(value)?.origin === value
+}
+
 /**
  * Parses a comma-separated list of origins with the WHATWG `URL` parser. Blank entries are skipped;
  * each remaining entry is returned as `URL.origin`, normalizing spellings such as host case,

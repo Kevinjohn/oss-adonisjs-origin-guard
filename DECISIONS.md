@@ -24,3 +24,10 @@ Use these steps to upgrade a v0.4.0 installation to v0.5.0.
 - Applications that call only the standalone `resolvePublicOrigin` helper (such as the API,
   Hypermedia, Inertia React and Inertia Vue Starter Examples) can update the pin without running
   Ace configure or changing any middleware.
+
+## Departures
+
+1. VOC-3. The package keeps "guard" as the head noun of its coined names:
+   `stubs/config/origin_guard.stub` and the `config/origin_guard.ts` file it writes (config key
+   `origin_guard`). Renaming them would rename an installed configuration path and the package
+   identity. Decided in [#107](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/issues/107).
