@@ -105,4 +105,4 @@ OUTPUT=$(env -u ENV_PATH NODE_ENV=test ORIGIN_GUARD_PUBLIC_ORIGIN=https://app.ex
   ORIGIN_GUARD_ALLOWED_ORIGINS=https://trusted.example node --import="$TS_LOADER" boot.ts)
 printf '%s\n' "$OUTPUT"
 [[ "$OUTPUT" == *'HTTP_START_REACHED'* ]]
-[[ "$OUTPUT" == *'WRITE_RESULTS {"foreign":{"status":403,"body":"Cross-site request rejected."},"listed":{"status":200,"body":"handler reached"},"public":{"status":200,"body":"handler reached"}}'* ]]
+[[ "$OUTPUT" == *'WRITE_RESULTS {"foreign":{"status":403,"body":"Cross-site request rejected.","existing":"reached"},"listed":{"status":200,"body":"handler reached","existing":"reached"},"public":{"status":200,"body":"handler reached","existing":"reached"}}'* ]]

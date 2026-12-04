@@ -31,7 +31,11 @@ await app.start(async () => {
         method: 'POST',
         headers: { origin },
       })
-      return { status: response.status, body: await response.text() }
+      return {
+        status: response.status,
+        body: await response.text(),
+        existing: response.headers.get('x-existing-middleware'),
+      }
     }
     console.log(
       'WRITE_RESULTS',

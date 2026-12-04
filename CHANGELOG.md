@@ -15,6 +15,12 @@
   origin (such as a `www` alias missing from `allowedOrigins`) can be told apart from an attack.
   The exception reports itself, so an app exception handler's `context()` and `getErrorLogLevel()`
   overrides no longer apply to this line; `ignoreStatuses` and `ignoreCodes` still do.
+- `configure` appends the middleware after existing server middleware, so refused writes carry
+  CORS headers and the browser can read the `403`. When the server stack lists
+  `@adonisjs/vite/vite_middleware`, the guard goes just before it, because the Vite development
+  server's `server.proxy` and plugin middleware can answer writes. Existing apps: move the Origin
+  Guard line after `@adonisjs/cors/cors_middleware` and before `@adonisjs/vite/vite_middleware` in
+  `start/kernel.ts` for readable refusals.
 
 ## 0.7.0 - 2026-12-02
 

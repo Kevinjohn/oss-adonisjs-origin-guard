@@ -12,8 +12,9 @@ const fixtureRoot = new URL('./fixtures/application/', import.meta.url)
 const nodeModules = fileURLToPath(new URL('../node_modules/', import.meta.url))
 const loader = import.meta.resolve('@poppinss/ts-exec')
 
-const refusal = { status: 403, body: 'Cross-site request rejected.' }
-const reached = { status: 200, body: 'handler reached' }
+// The existing server middleware runs before the guard, so a refusal carries its headers too.
+const refusal = { status: 403, body: 'Cross-site request rejected.', existing: 'reached' }
+const reached = { status: 200, body: 'handler reached', existing: 'reached' }
 
 function prepareApplication(appPath: string) {
   cpSync(fixtureRoot, appPath, { recursive: true })
@@ -139,7 +140,7 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     const existingMiddlewarePath = './existing_middleware.js'
     assert.include(kernel, middlewarePath)
     assert.include(kernel, existingMiddlewarePath)
-    assert.isBelow(kernel.indexOf(middlewarePath), kernel.indexOf(existingMiddlewarePath))
+    assert.isAbove(kernel.indexOf(middlewarePath), kernel.indexOf(existingMiddlewarePath))
     for (const path of ['.env', '.env.example']) {
       assert.include(read(path), 'ORIGIN_GUARD_PUBLIC_ORIGIN=')
       assert.include(read(path), 'ORIGIN_GUARD_ALLOWED_ORIGINS=')
@@ -246,5 +247,37 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     assert.equal(valid.status, 0, valid.stderr)
     assert.include(valid.stdout, 'CONSOLE_START_REACHED')
     assert.notInclude(valid.stdout, 'HTTP_START_REACHED')
+  })
+})
+
+test.group('Ace configure with the Vite middleware', (group) => {
+  let appPath: string
+  let fs: FileSystem
+  group.setup(() => {
+    appPath = mkdtempSync(join(tmpdir(), 'origin-guard-vite-test-'))
+    fs = new FileSystem(appPath)
+    return () => fs.cleanup()
+  })
+
+  test('registers the middleware after CORS and before the Vite dev server', ({ assert }) => {
+    prepareApplication(appPath)
+    const cors = "() => import('./existing_middleware.js')"
+    const vite = "() => import('@adonisjs/vite/vite_middleware')"
+    writeFileSync(
+      join(appPath, 'start/kernel.ts'),
+      `import server from '@adonisjs/core/services/server'\n\nserver.use([\n  ${cors},\n  ${vite},\n])\n`
+    )
+
+    const result = runFixture(appPath, ['ace.ts', 'configure', packageName])
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    const kernel = readFileSync(join(appPath, 'start/kernel.ts'), 'utf8')
+    assert.include(kernel, `  ${cors},\n  () => import('${middlewarePath}'),\n  ${vite}\n])`)
+
+    // A rerun leaves an existing registration where the application put it.
+    const hostKernel = `import server from '@adonisjs/core/services/server'\n\nserver.use([${cors}, ${vite}, () => import('${middlewarePath}')])\n`
+    writeFileSync(join(appPath, 'start/kernel.ts'), hostKernel)
+    const rerun = runFixture(appPath, ['ace.ts', 'configure', packageName])
+    assert.equal(rerun.status, 0, rerun.stderr || rerun.stdout)
+    assert.equal(readFileSync(join(appPath, 'start/kernel.ts'), 'utf8'), hostKernel)
   })
 })

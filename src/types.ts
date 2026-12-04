@@ -2,7 +2,11 @@
 export interface OriginGuardOptions {
   /** The application's canonical public origin. */
   publicOrigin: string
-  /** Additional write origins as a comma-separated string or array. Production requires HTTPS. */
+  /**
+   * Additional write origins as a comma-separated string or array. Production requires HTTPS.
+   * The CORS origin list is separate: an origin listed only there can read but its writes are
+   * refused. `parseOrigins(env.get('ORIGIN_GUARD_ALLOWED_ORIGINS') ?? '')` reuses one list for both.
+   */
   allowedOrigins?: string | readonly string[]
   /** The application's runtime environment, which determines the HTTPS policy. */
   environment: 'production' | 'development' | 'test'
