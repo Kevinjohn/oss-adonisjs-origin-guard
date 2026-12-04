@@ -101,6 +101,16 @@ test.group('isTrustedUnsafeOrigin', () => {
     assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://wayne.example' }, only))
     assert.isFalse(isTrustedUnsafeOrigin({ origin: 'http://localhost:5173' }, only))
   })
+
+  test('trusts no additional origin from an unvalidated allowedOrigins string', ({ assert }) => {
+    const raw = {
+      publicOrigin: 'https://app.example',
+      allowedOrigins: 'https://admin.example.com' as unknown as readonly string[],
+    }
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.co' }, raw))
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.com' }, raw))
+    assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://app.example' }, raw))
+  })
 })
 
 test.group('OriginGuardMiddleware', () => {

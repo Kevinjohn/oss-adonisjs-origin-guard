@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `isTrustedUnsafeOrigin` trusts additional origins only from an array. Pass a comma-separated
+  string through `defineConfig` or `parseOrigins` first.
+
 ## 0.7.0 - 2026-12-02
 
 - Refresh the user-story catalogue against the current implementation.
