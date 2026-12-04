@@ -12,8 +12,9 @@ const fixtureRoot = new URL('./fixtures/application/', import.meta.url)
 const nodeModules = fileURLToPath(new URL('../node_modules/', import.meta.url))
 const loader = import.meta.resolve('@poppinss/ts-exec')
 
-const refusal = { status: 403, body: 'Cross-site request rejected.' }
-const reached = { status: 200, body: 'handler reached' }
+// The existing server middleware runs before the guard, so a refusal carries its headers too.
+const refusal = { status: 403, body: 'Cross-site request rejected.', existing: 'reached' }
+const reached = { status: 200, body: 'handler reached', existing: 'reached' }
 
 function prepareApplication(appPath: string) {
   cpSync(fixtureRoot, appPath, { recursive: true })
@@ -139,7 +140,7 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     const existingMiddlewarePath = './existing_middleware.js'
     assert.include(kernel, middlewarePath)
     assert.include(kernel, existingMiddlewarePath)
-    assert.isBelow(kernel.indexOf(middlewarePath), kernel.indexOf(existingMiddlewarePath))
+    assert.isAbove(kernel.indexOf(middlewarePath), kernel.indexOf(existingMiddlewarePath))
     for (const path of ['.env', '.env.example']) {
       assert.include(read(path), 'ORIGIN_GUARD_PUBLIC_ORIGIN=')
       assert.include(read(path), 'ORIGIN_GUARD_ALLOWED_ORIGINS=')

@@ -2,7 +2,10 @@ import type Configure from '@adonisjs/core/commands/configure'
 import { EnvEditor } from '@adonisjs/core/env/editor'
 import { stubsRoot } from './stubs/main.ts'
 
-/** Scaffolds the application's configuration and registers the server middleware. */
+/**
+ * Scaffolds the application's configuration and registers the server middleware at the end of the
+ * server stack, after existing middleware such as CORS, so a refused write carries CORS headers.
+ */
 export async function configure(command: Configure) {
   try {
     await command.app.import('@adonisjs/assembler/code_transformer')
@@ -45,7 +48,7 @@ export async function configure(command: Configure) {
     {
       name: 'originGuard',
       path: '@kevinjohn/adonisjs-origin-guard/origin_guard_middleware',
-      position: 'before',
+      position: 'after',
     },
   ])
 }
