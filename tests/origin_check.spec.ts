@@ -5,9 +5,11 @@ import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
 import { Config } from '@adonisjs/core/config'
 import { RuntimeException } from '@adonisjs/core/exceptions'
+import type { Logger } from '@adonisjs/core/logger'
 import {
   E_ORIGIN_GUARD_REJECTED,
-  type OriginGuardRejectedException,
+  OriginGuardRejectedException,
+  errors,
   isTrustedUnsafeOrigin,
 } from '../index.ts'
 import OriginGuardMiddleware from '../src/origin_guard_middleware.ts'
@@ -101,6 +103,26 @@ test.group('isTrustedUnsafeOrigin', () => {
     assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://wayne.example' }, only))
     assert.isFalse(isTrustedUnsafeOrigin({ origin: 'http://localhost:5173' }, only))
   })
+
+  test('trusts no additional origin from an unvalidated allowedOrigins string', ({ assert }) => {
+    const raw = {
+      publicOrigin: 'https://app.example',
+      allowedOrigins: 'https://admin.example.com' as unknown as readonly string[],
+    }
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.co' }, raw))
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.com' }, raw))
+    assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://app.example' }, raw))
+  })
+
+  test('never trusts Origin null, even when a config lists it', ({ assert }) => {
+    assert.isFalse(
+      isTrustedUnsafeOrigin(
+        { origin: 'null' },
+        { publicOrigin: 'https://app.example', allowedOrigins: ['null'] }
+      )
+    )
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'null' }, { publicOrigin: 'null' }))
+  })
 })
 
 test.group('OriginGuardMiddleware', () => {
@@ -111,6 +133,49 @@ test.group('OriginGuardMiddleware', () => {
       () => new OriginGuardMiddleware(new Config({})),
       RuntimeException,
       'Missing config/origin_guard.ts configuration'
+    )
+  })
+
+  test('throws RuntimeException for a {name}')
+    .with([
+      {
+        name: 'raw allowedOrigins string',
+        origins: {
+          publicOrigin: 'https://app.example',
+          allowedOrigins: 'https://admin.example.com',
+        },
+        key: 'allowedOrigins',
+      },
+      {
+        name: 'listed Origin null',
+        origins: { publicOrigin: 'https://app.example', allowedOrigins: ['null'] },
+        key: 'allowedOrigins',
+      },
+      {
+        name: 'public origin with a trailing slash',
+        origins: { publicOrigin: 'https://app.example/' },
+        key: 'publicOrigin',
+      },
+      {
+        name: 'public origin that is not a string',
+        origins: { publicOrigin: 42 },
+        key: 'publicOrigin',
+      },
+    ])
+    .run(({ assert }, { origins, key }) => {
+      assert.throws(
+        () => new OriginGuardMiddleware(new Config({ origin_guard: origins })),
+        RuntimeException,
+        `config/origin_guard.ts ${key}`
+      )
+    })
+
+  test('accepts a validated config without allowed origins', ({ assert }) => {
+    assert.doesNotThrow(
+      () =>
+        new OriginGuardMiddleware(
+          new Config({ origin_guard: { publicOrigin: 'https://wayne.example' } })
+        )
     )
   })
 
@@ -170,4 +235,64 @@ test.group('OriginGuardMiddleware', () => {
       )
       assert.isFalse(reached)
     })
+})
+
+test.group('OriginGuardRejectedException', () => {
+  async function reportRejection(headers: Record<string, string>) {
+    const middleware = new OriginGuardMiddleware(new Config({ origin_guard: config }))
+    const req = new IncomingMessage(new Socket())
+    req.method = 'POST'
+    req.url = '/heroes'
+    req.headers = headers
+    const res = new ServerResponse(req)
+    const logged: { level: string; args: unknown[] }[] = []
+    const logger = Object.fromEntries(
+      ['trace', 'debug', 'info', 'warn', 'error', 'fatal', 'log'].map((level) => [
+        level,
+        (...args: unknown[]) => logged.push({ level, args }),
+      ])
+    ) as unknown as Logger
+    const ctx = new HttpContextFactory()
+      .merge({ request: new RequestFactory().merge({ req, res }).create(), logger })
+      .create()
+
+    const error = await middleware.handle(ctx, async () => {}).catch((caught: unknown) => caught)
+    if (!(error instanceof E_ORIGIN_GUARD_REJECTED)) throw new Error('expected a rejection')
+    const rejected: OriginGuardRejectedException = error
+    rejected.report(rejected, ctx)
+    return logged
+  }
+
+  test('reports the rejected Origin and Sec-Fetch-Site at warn', async ({ assert }) => {
+    const logged = await reportRejection({
+      'origin': 'https://www.wayne.example',
+      'sec-fetch-site': 'same-origin',
+    })
+    assert.deepEqual(logged, [
+      {
+        level: 'warn',
+        args: [
+          { origin: 'https://www.wayne.example', fetchSite: 'same-origin' },
+          'Cross-site request rejected.',
+        ],
+      },
+    ])
+  })
+
+  test('caps oversized header values in the report', async ({ assert }) => {
+    const origin = `https://${'a'.repeat(10_000)}.example`
+    const fetchSite = 'x'.repeat(10_000)
+    const logged = await reportRejection({ 'origin': origin, 'sec-fetch-site': fetchSite })
+    assert.deepEqual(logged[0]?.args[0], {
+      origin: origin.slice(0, 512),
+      fetchSite: fetchSite.slice(0, 512),
+    })
+  })
+})
+
+test.group('errors namespace', () => {
+  test('exports the rejection exception from the package root', ({ assert }) => {
+    assert.strictEqual(errors.E_ORIGIN_GUARD_REJECTED, E_ORIGIN_GUARD_REJECTED)
+    assert.strictEqual(errors.OriginGuardRejectedException, OriginGuardRejectedException)
+  })
 })
