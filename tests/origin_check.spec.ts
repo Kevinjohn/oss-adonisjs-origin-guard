@@ -134,6 +134,49 @@ test.group('OriginGuardMiddleware', () => {
     )
   })
 
+  test('throws RuntimeException for a {name}')
+    .with([
+      {
+        name: 'raw allowedOrigins string',
+        origins: {
+          publicOrigin: 'https://app.example',
+          allowedOrigins: 'https://admin.example.com',
+        },
+        key: 'allowedOrigins',
+      },
+      {
+        name: 'listed Origin null',
+        origins: { publicOrigin: 'https://app.example', allowedOrigins: ['null'] },
+        key: 'allowedOrigins',
+      },
+      {
+        name: 'public origin with a trailing slash',
+        origins: { publicOrigin: 'https://app.example/' },
+        key: 'publicOrigin',
+      },
+      {
+        name: 'public origin that is not a string',
+        origins: { publicOrigin: 42 },
+        key: 'publicOrigin',
+      },
+    ])
+    .run(({ assert }, { origins, key }) => {
+      assert.throws(
+        () => new OriginGuardMiddleware(new Config({ origin_guard: origins })),
+        RuntimeException,
+        `config/origin_guard.ts ${key}`
+      )
+    })
+
+  test('accepts a validated config without allowed origins', ({ assert }) => {
+    assert.doesNotThrow(
+      () =>
+        new OriginGuardMiddleware(
+          new Config({ origin_guard: { publicOrigin: 'https://wayne.example' } })
+        )
+    )
+  })
+
   test('POST {name}')
     .with(cases)
     .run(async ({ assert }, { headers, trusted }) => {

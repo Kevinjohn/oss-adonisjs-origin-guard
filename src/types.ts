@@ -8,7 +8,10 @@ export interface OriginGuardOptions {
   environment: 'production' | 'development' | 'test'
 }
 
-/** The origins an unsafe request may come from, in the serialized form browsers send. */
+/**
+ * The origins an unsafe request may come from, in the serialized form browsers send.
+ * `OriginGuardMiddleware` refuses to start with a value not in this form; `defineConfig` produces it.
+ */
 export interface OriginGuardConfig {
   /**
    * The public origin in the serialized form browsers send.
