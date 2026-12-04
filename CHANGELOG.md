@@ -4,6 +4,8 @@
 
 - `isTrustedUnsafeOrigin` trusts additional origins only from an array. Pass a comma-separated
   string through `defineConfig` or `parseOrigins` first.
+- `isTrustedUnsafeOrigin` never trusts `Origin: null`, even when `publicOrigin` or
+  `allowedOrigins` lists `'null'`.
 
 ## 0.7.0 - 2026-12-02
 

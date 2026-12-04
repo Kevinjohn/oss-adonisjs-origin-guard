@@ -111,6 +111,16 @@ test.group('isTrustedUnsafeOrigin', () => {
     assert.isFalse(isTrustedUnsafeOrigin({ origin: 'https://admin.example.com' }, raw))
     assert.isTrue(isTrustedUnsafeOrigin({ origin: 'https://app.example' }, raw))
   })
+
+  test('never trusts Origin null, even when a config lists it', ({ assert }) => {
+    assert.isFalse(
+      isTrustedUnsafeOrigin(
+        { origin: 'null' },
+        { publicOrigin: 'https://app.example', allowedOrigins: ['null'] }
+      )
+    )
+    assert.isFalse(isTrustedUnsafeOrigin({ origin: 'null' }, { publicOrigin: 'null' }))
+  })
 })
 
 test.group('OriginGuardMiddleware', () => {

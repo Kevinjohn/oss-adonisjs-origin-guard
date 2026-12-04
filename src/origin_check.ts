@@ -5,7 +5,8 @@ import type { OriginGuardConfig, UnsafeRequestHeaders } from './types.ts'
  * origin or an allowed origin exactly; nothing is normalised. Additional origins are trusted only
  * from an `allowedOrigins` array; pass a comma-separated string through `defineConfig` or
  * `parseOrigins` first. Without `Origin`, or with an empty one, only `Sec-Fetch-Site: same-origin`
- * is accepted. `Host` and the request protocol are never consulted.
+ * is accepted. `Origin: null` is never trusted. `Host` and the request protocol are never
+ * consulted.
  *
  * @example
  * ```ts
@@ -25,6 +26,7 @@ export function isTrustedUnsafeOrigin(
   config: OriginGuardConfig
 ): boolean {
   if (!origin) return fetchSite === 'same-origin'
+  if (origin === 'null') return false
   return (
     origin === config.publicOrigin ||
     (Array.isArray(config.allowedOrigins) && config.allowedOrigins.includes(origin))
