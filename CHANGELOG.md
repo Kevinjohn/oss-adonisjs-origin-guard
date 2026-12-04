@@ -4,6 +4,8 @@
 
 - Rejected writes log the request's `Origin` and `Sec-Fetch-Site` at `warn`, so a misconfigured
   origin (such as a `www` alias missing from `allowedOrigins`) can be told apart from an attack.
+  The exception reports itself, so an app exception handler's `context()` and `getErrorLogLevel()`
+  overrides no longer apply to this line; `ignoreStatuses` and `ignoreCodes` still do.
 
 ## 0.7.0 - 2026-12-02
 
