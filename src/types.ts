@@ -10,7 +10,8 @@ export interface OriginGuardOptions {
 
 /**
  * The origins an unsafe request may come from, in the serialized form browsers send.
- * `OriginGuardMiddleware` refuses to start with a value not in this form; `defineConfig` produces it.
+ * Constructing `OriginGuardMiddleware`, which AdonisJS does for each request, throws
+ * `RuntimeException` for a value not in this form. `defineConfig` produces it.
  */
 export interface OriginGuardConfig {
   /**

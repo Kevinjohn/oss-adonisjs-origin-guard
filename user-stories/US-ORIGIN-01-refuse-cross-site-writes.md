@@ -20,10 +20,10 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 - `GET`, `HEAD` and `OPTIONS` pass through without reading either header.
 - A non-empty Origin decides the outcome even when Sec-Fetch-Site disagrees. Any other method is accepted when `Origin` equals the public origin or an allowed origin exactly, or when `Origin` is absent or empty and `Sec-Fetch-Site` is `same-origin`.
-- If `origin_guard` configuration is missing, middleware construction throws `RuntimeException` with setup guidance.
+- If `origin_guard` configuration is missing, middleware construction throws `RuntimeException` with setup guidance. It also throws `RuntimeException`, naming the key, when the public origin or `allowedOrigins` is not in serialized form (a config that bypasses `defineConfig`). AdonisJS constructs the middleware for each request, so every request through the server stack fails until the config is corrected.
 - Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, throws `E_ORIGIN_GUARD_REJECTED` and stops the rest of the stack. The exception has status `403`. The built-in AdonisJS server fallback sends the exception message as text when no app handler is registered. An app handler delegating to the exception’s `handle` sends `403` with `{ "error": "Cross-site request rejected." }`. An app handler can render its own response.
 - `Host` and the request protocol are never consulted. A non-browser client without fetch metadata can supply a trusted `Origin`.
-- The host supplies validated configuration at startup. The middleware compares request headers with that configuration and does not revalidate configured origins per request.
+- The host supplies validated configuration at startup. Each time the middleware is constructed, it checks that the configured origins are in serialized form; it does not reapply the environment's HTTPS policy. It then compares request headers with that configuration.
 - The host turns off Shield's token-based CSRF if this middleware replaces it; the package does not. The host must keep GET, HEAD and OPTIONS free of state-changing actions and apply authentication and authorisation separately.
 
 ## User flow
@@ -49,8 +49,8 @@ Scope: the package middleware and standalone origin decision. The application ow
 ```mermaid
 flowchart TD
     O["defineConfig validates write origins when the host loads the config"] -.-> P
-    P["OriginGuardMiddleware reads origin_guard from the injected Config"] --> X{"Configuration present?"}
-    X -->|No| W["throw RuntimeException with setup guidance"]
+    P["OriginGuardMiddleware reads origin_guard from the injected Config"] --> X{"Configuration present and serialized?"}
+    X -->|No| W["throw RuntimeException naming the missing config or key"]
     X -->|Yes| A["OriginGuardMiddleware.handle(ctx, next)"]
     A --> B{"request.method() is GET, HEAD or OPTIONS?"}
     B -->|Yes| N["return next()"]
@@ -59,7 +59,7 @@ flowchart TD
     A2["Host directly calls isTrustedUnsafeOrigin(headers, config)"] --> C
     C --> D{"origin empty or absent?"}
     D -->|Yes| E["return fetchSite === 'same-origin'"]
-    D -->|No| F["return origin === publicOrigin or allowedOrigins includes origin"]
+    D -->|No| F["return false for Origin null; otherwise origin === publicOrigin or allowedOrigins is an array that includes origin"]
     E --> S{"Who called the helper?"}
     F --> S
     S -->|Host code| T["Return boolean to host"]
