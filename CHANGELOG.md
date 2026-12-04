@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- `isTrustedUnsafeOrigin` trusts additional origins only from an array. Pass a comma-separated
+  string through `defineConfig` or `parseOrigins` first.
+- `isTrustedUnsafeOrigin` never trusts `Origin: null`, even when `publicOrigin` or
+  `allowedOrigins` lists `'null'`.
+- `OriginGuardMiddleware` throws `RuntimeException` when `config/origin_guard.ts` exports origins
+  `defineConfig` would not produce: a public origin that is not serialized, or `allowedOrigins`
+  that is not an array of serialized origins. Configs built with `defineConfig` are unaffected.
+
 ## 0.7.0 - 2026-12-02
 
 - Refresh the user-story catalogue against the current implementation.

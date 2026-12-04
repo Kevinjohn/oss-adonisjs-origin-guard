@@ -7,6 +7,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { E_ORIGIN_GUARD_REJECTED } from './errors.ts'
 import { isTrustedUnsafeOrigin } from './origin_check.ts'
+import { isSerializedOrigin } from './origins.ts'
 import type { OriginGuardConfig } from './types.ts'
 
 /** Refuses unsafe requests whose headers do not establish a trusted write origin. */
@@ -19,6 +20,20 @@ export default class OriginGuardMiddleware {
     if (!resolved) {
       throw new RuntimeException(
         'Missing config/origin_guard.ts configuration. Run "node ace configure @kevinjohn/adonisjs-origin-guard" or export defineConfig(...) from config/origin_guard.ts'
+      )
+    }
+    if (!isSerializedOrigin(resolved.publicOrigin)) {
+      throw new RuntimeException(
+        'config/origin_guard.ts publicOrigin must be a serialized bare HTTP(S) origin. Export defineConfig(...) from config/origin_guard.ts'
+      )
+    }
+    const { allowedOrigins } = resolved
+    if (
+      allowedOrigins !== undefined &&
+      !(Array.isArray(allowedOrigins) && allowedOrigins.every(isSerializedOrigin))
+    ) {
+      throw new RuntimeException(
+        'config/origin_guard.ts allowedOrigins must be an array of serialized bare HTTP(S) origins. Export defineConfig(...) from config/origin_guard.ts'
       )
     }
     this.#config = resolved
