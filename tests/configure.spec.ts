@@ -249,3 +249,28 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     assert.notInclude(valid.stdout, 'HTTP_START_REACHED')
   })
 })
+
+test.group('Ace configure with the Vite middleware', (group) => {
+  let appPath: string
+  let fs: FileSystem
+  group.setup(() => {
+    appPath = mkdtempSync(join(tmpdir(), 'origin-guard-vite-test-'))
+    fs = new FileSystem(appPath)
+    return () => fs.cleanup()
+  })
+
+  test('registers the middleware after CORS and before the Vite dev server', ({ assert }) => {
+    prepareApplication(appPath)
+    const cors = "() => import('./existing_middleware.js')"
+    const vite = "() => import('@adonisjs/vite/vite_middleware')"
+    writeFileSync(
+      join(appPath, 'start/kernel.ts'),
+      `import server from '@adonisjs/core/services/server'\n\nserver.use([\n  ${cors},\n  ${vite},\n])\n`
+    )
+
+    const result = runFixture(appPath, ['ace.ts', 'configure', packageName])
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+    const kernel = readFileSync(join(appPath, 'start/kernel.ts'), 'utf8')
+    assert.include(kernel, `  ${cors},\n  () => import('${middlewarePath}'),\n  ${vite}\n])`)
+  })
+})
