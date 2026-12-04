@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Export the `errors` namespace: `import { errors } from '@kevinjohn/adonisjs-origin-guard'`, then
+  recognise a rejection with `error instanceof errors.E_ORIGIN_GUARD_REJECTED`.
+
 ## 0.7.0 - 2026-12-02
 
 - Refresh the user-story catalogue against the current implementation.

@@ -7,7 +7,8 @@ import { Config } from '@adonisjs/core/config'
 import { RuntimeException } from '@adonisjs/core/exceptions'
 import {
   E_ORIGIN_GUARD_REJECTED,
-  type OriginGuardRejectedException,
+  OriginGuardRejectedException,
+  errors,
   isTrustedUnsafeOrigin,
 } from '../index.ts'
 import OriginGuardMiddleware from '../src/origin_guard_middleware.ts'
@@ -170,4 +171,11 @@ test.group('OriginGuardMiddleware', () => {
       )
       assert.isFalse(reached)
     })
+})
+
+test.group('errors namespace', () => {
+  test('exports the rejection exception from the package root', ({ assert }) => {
+    assert.strictEqual(errors.E_ORIGIN_GUARD_REJECTED, E_ORIGIN_GUARD_REJECTED)
+    assert.strictEqual(errors.OriginGuardRejectedException, OriginGuardRejectedException)
+  })
 })

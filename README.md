@@ -93,7 +93,16 @@ without browser fetch metadata can send a trusted `Origin` header on unsafe requ
 
 Import `defineConfig`, `parseOrigins`, `resolvePublicOrigin`,
 `isTrustedUnsafeOrigin` and `isPrivatePeer` from the package root. Import the rejection exception as
-`OriginGuardRejectedException` or `E_ORIGIN_GUARD_REJECTED` from the package root.
+`OriginGuardRejectedException` or `E_ORIGIN_GUARD_REJECTED` from the package root, or through the
+`errors` namespace:
+
+```ts
+import { errors } from '@kevinjohn/adonisjs-origin-guard'
+
+if (error instanceof errors.E_ORIGIN_GUARD_REJECTED) {
+  // render the application's own refusal
+}
+```
 
 ## Where to go next
 
