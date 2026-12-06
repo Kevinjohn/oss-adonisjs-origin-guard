@@ -40,16 +40,20 @@ node ace configure @kevinjohn/adonisjs-origin-guard
 ```
 
 `configure` writes `config/origin_guard.ts`, adds `ORIGIN_GUARD_PUBLIC_ORIGIN` and
-`ORIGIN_GUARD_ALLOWED_ORIGINS` to `start/env.ts` (and placeholders to `.env` / `.env.example`), and
+`ORIGIN_GUARD_ALLOWED_ORIGINS` to `start/env.ts`, and adds blank placeholders to existing `.env` and
+`.env.example` files only when neither file already assigns that key. It also
 registers `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware` at the end of the server
 middleware stack in `start/kernel.ts`, after CORS, so a refused write carries CORS headers and the
 browser can read the `403`. When the stack lists `@adonisjs/vite/vite_middleware`, the guard goes
 just before it, so writes that Vite's `server.proxy` or plugin middleware would answer in
-development are checked first. Keep that order if you edit the stack by hand. The CORS origin list is separate: an origin listed only in
-`config/cors.ts` can read but its writes are refused. Pass the same list to both with
-`parseOrigins(env.get('ORIGIN_GUARD_ALLOWED_ORIGINS') ?? '')` in `config/cors.ts`. After configure, set `ORIGIN_GUARD_PUBLIC_ORIGIN` to your app's public origin
-before running any process that boots the app. Leave `ORIGIN_GUARD_ALLOWED_ORIGINS` unset or blank
-unless you need to accept additional write origins.
+development are checked first. Keep that order if you edit the stack by hand. For an existing
+installation, rerunning `configure` leaves a matching middleware import where it is; move it
+manually if needed. The CORS origin list is separate: an origin listed only in `config/cors.ts` can
+read but its writes are refused. Pass the same list to both with
+`parseOrigins(env.get('ORIGIN_GUARD_ALLOWED_ORIGINS') ?? '')` in `config/cors.ts`. After configure,
+set `ORIGIN_GUARD_PUBLIC_ORIGIN` to your app's public origin before running any process that boots
+the app. Leave `ORIGIN_GUARD_ALLOWED_ORIGINS` unset or blank unless you need to accept additional
+write origins.
 
 ## Parse origins
 
@@ -73,7 +77,10 @@ public origin on `localhost`, `127.0.0.1` or `[::1]`.
 The standalone `parseOrigins` helper parses a comma-separated list of bare HTTP(S) origins and
 returns serialized origins. Both list inputs normalize host case, default ports and an optional
 trailing root slash. The parser rejects wildcards, credentials, paths beyond an optional root
-slash, and query or fragment delimiters.
+slash, and query or fragment delimiters. Middleware also checks the loaded config: a config that
+bypasses `defineConfig` must already export a serialized bare HTTP(S) `publicOrigin` and, when
+present, an `allowedOrigins` array of serialized bare HTTP(S) origins, or middleware construction
+throws `RuntimeException` naming the invalid key.
 
 ## Trust a proxy
 
