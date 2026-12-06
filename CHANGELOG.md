@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 - 2026-12-06
 
 - `isTrustedUnsafeOrigin` trusts additional origins only from an array. Pass a comma-separated
   string through `defineConfig` or `parseOrigins` first.
