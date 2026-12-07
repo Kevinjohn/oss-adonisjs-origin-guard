@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.1 - 2026-12-07
+
+- Add an optional TypeScript peer and Japa assertions for the public config and middleware types.
+- Align the TypeScript execution and build tool ranges with the suite.
+
 ## 0.8.0 - 2026-12-06
 
 - `isTrustedUnsafeOrigin` trusts additional origins only from an array. Pass a comma-separated
