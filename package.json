@@ -1,7 +1,7 @@
 {
   "name": "@kevinjohn/adonisjs-origin-guard",
   "description": "Bare-origin parsing, header-based origin-check middleware for cross-site writes and a private-peer check for AdonisJS 7",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -32,7 +32,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
     "format": "prettier --write .",
-    "format:check": "prettier --check --ignore-unknown --no-error-on-unmatched-pattern .",
+    "format:check": "git ls-files -z | xargs -0 prettier --check --ignore-unknown --no-error-on-unmatched-pattern",
     "quick:test": "node --import=@poppinss/ts-exec --enable-source-maps bin/test.ts",
     "pretest": "pnpm lint",
     "test": "c8 pnpm quick:test",
@@ -91,21 +91,25 @@
     "@japa/expect-type": "^2.0.4",
     "@japa/file-system": "^3.0.0",
     "@japa/runner": "^5.3.0",
-    "@poppinss/ts-exec": "^1.5.1",
+    "@poppinss/ts-exec": "^1.5.2",
     "@types/node": "^24.0.0",
     "c8": "^12.0.0",
     "eslint": "^10.16.0",
     "prettier": "^3.8.1",
     "reflect-metadata": "^0.2.2",
-    "tsdown": "^0.23.4",
+    "tsdown": "^0.23.7",
     "typescript": "^5.9.3"
   },
   "peerDependencies": {
     "@adonisjs/assembler": "^8.0.0",
-    "@adonisjs/core": "^7.0.0"
+    "@adonisjs/core": "^7.0.0",
+    "typescript": "^5.9.3 || ^6.0.3"
   },
   "peerDependenciesMeta": {
     "@adonisjs/assembler": {
+      "optional": true
+    },
+    "typescript": {
       "optional": true
     }
   },
