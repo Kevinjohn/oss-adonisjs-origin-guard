@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { spawn } from 'node:child_process'
+import { cp, mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,7 @@ const packageName = '@kevinjohn/adonisjs-origin-guard'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const commandTimeoutMs = 10 * 60_000
 
-// The oldest peers the package supports. Each must match the floor of the packed peer range.
+// The oldest peers the package supports: exactly the packed peers, each at its range's minimum.
 const floor: Record<string, string> = {
   '@adonisjs/core': '7.0.0',
   '@adonisjs/assembler': '8.0.0',
@@ -44,26 +44,71 @@ const consumerEnv: NodeJS.ProcessEnv = {
   FORCE_COLOR: '0',
   NO_COLOR: '1',
 }
-delete consumerEnv.ENV_PATH
-delete consumerEnv.NODE_OPTIONS
+// Each consumer resolves only what it installed, never the repository's packages.
+for (const name of ['ENV_PATH', 'NODE_OPTIONS', 'NODE_PATH']) delete consumerEnv[name]
 
-/** Runs a command to completion and returns its output, throwing with the output on failure. */
-function run(cwd: string, command: string[], env: NodeJS.ProcessEnv = consumerEnv): string {
-  console.log(`[consumer] ${command.join(' ')}`)
-  const result = spawnSync(command[0], command.slice(1), {
-    cwd,
-    env,
-    encoding: 'utf8',
-    timeout: commandTimeoutMs,
-    killSignal: 'SIGKILL',
-  })
-  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
-  if (result.error || result.status !== 0) {
-    throw new Error(
-      `${command.join(' ')} failed (status ${result.status}, signal ${result.signal}): ${result.error?.message ?? ''}\n${output}`
-    )
+// Commands run in their own process group, so a timeout or an interruption stops every process
+// a command started, and the temporary directories are still removed before exiting.
+let activeGroup: number | undefined
+let interruptedBy: NodeJS.Signals | undefined
+function stopGroup(group: number) {
+  try {
+    process.kill(-group, 'SIGKILL')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') throw error
   }
-  return output
+}
+for (const signal of ['SIGINT', 'SIGTERM'] as const)
+  process.on(signal, () => {
+    interruptedBy ??= signal
+    if (activeGroup !== undefined) stopGroup(activeGroup)
+  })
+
+/** Runs a command to completion, rejecting with its output on failure, timeout or interruption. */
+function run(
+  cwd: string,
+  command: string[],
+  env: NodeJS.ProcessEnv = consumerEnv
+): Promise<{ stdout: string; output: string }> {
+  if (interruptedBy) return Promise.reject(new Error(`Interrupted by ${interruptedBy}`))
+  console.log(`[consumer] ${command.join(' ')}`)
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn(command[0], command.slice(1), {
+      cwd,
+      env,
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    activeGroup = child.pid
+    let stdout = ''
+    let output = ''
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+      stdout += chunk
+      output += chunk
+    })
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (output += chunk))
+    let timedOut = false
+    const timer = setTimeout(() => {
+      timedOut = true
+      if (child.pid !== undefined) stopGroup(child.pid)
+    }, commandTimeoutMs)
+    child.once('error', reject)
+    child.once('close', (status, signal) => {
+      clearTimeout(timer)
+      activeGroup = undefined
+      // A process the command left behind would outlive the temporary directory it uses.
+      if (child.pid !== undefined) stopGroup(child.pid)
+      if (status === 0 && !timedOut && !interruptedBy) resolvePromise({ stdout, output })
+      else {
+        const reason = interruptedBy
+          ? `interrupted by ${interruptedBy}`
+          : timedOut
+            ? `timed out after ${commandTimeoutMs}ms`
+            : `status ${status}, signal ${signal}`
+        reject(new Error(`${command.join(' ')} failed (${reason}):\n${output}`))
+      }
+    })
+  })
 }
 
 async function readManifest(path: string): Promise<Record<string, any>> {
@@ -75,36 +120,68 @@ async function readInstalledVersion(directory: string, name: string): Promise<st
   return manifest.version
 }
 
-/** The greatest stable version the registry lists for a range. */
-function resolveLatest(name: string, range: string): string {
-  const listed: unknown = JSON.parse(
-    run(root, ['pnpm', 'view', `${name}@${range}`, 'version', '--json'])
-  )
-  const versions = (Array.isArray(listed) ? listed : [listed]).filter(
-    (version): version is string => typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)
-  )
-  const parts = (version: string) => version.split('.').map(Number)
-  const latest = versions.sort((a, b) => {
-    const [left, right] = [parts(a), parts(b)]
-    return left[0] - right[0] || left[1] - right[1] || left[2] - right[2]
-  })[versions.length - 1]
-  if (!latest) throw new Error(`The registry lists no stable ${name} version for ${range}`)
-  return latest
+type Version = [number, number, number]
+const parseVersion = (version: string) => version.split('.').map(Number) as Version
+const compareVersions = (a: Version, b: Version) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
+
+/** The alternatives of a peer range; only `^x.y.z` and `~x.y.z` joined by `||` are supported. */
+function parseRange(name: string, range: string) {
+  return range.split('||').map((alternative) => {
+    const match = /^\s*([\^~])(\d+)\.(\d+)\.(\d+)\s*$/.exec(alternative)
+    if (!match || (match[1] === '^' && match[2] === '0'))
+      throw new Error(`Unsupported ${name} peer range: ${range}`)
+    return { operator: match[1], minimum: match.slice(2).map(Number) as Version }
+  })
 }
 
-/** Installs the archive with the given dependencies and checks the peers resolved as pinned. */
+/** The lowest version a peer range accepts. */
+function resolveRangeMinimum(name: string, range: string): string {
+  const [lowest] = parseRange(name, range)
+    .map(({ minimum }) => minimum)
+    .sort(compareVersions)
+  return lowest.join('.')
+}
+
+/** The greatest stable published version a peer range accepts, whatever the dist-tags say. */
+async function resolveLatest(name: string, range: string): Promise<string> {
+  const { stdout } = await run(root, ['pnpm', 'view', name, 'versions', '--json'])
+  const listed: unknown = JSON.parse(stdout)
+  const alternatives = parseRange(name, range)
+  const accepted = (Array.isArray(listed) ? listed : [listed])
+    .filter((version): version is string => /^\d+\.\d+\.\d+$/.test(String(version)))
+    .map(parseVersion)
+    .filter((version) =>
+      alternatives.some(
+        ({ operator, minimum }) =>
+          compareVersions(version, minimum) >= 0 &&
+          version[0] === minimum[0] &&
+          (operator === '^' || version[1] === minimum[1])
+      )
+    )
+    .sort(compareVersions)
+  const latest = accepted.at(-1)
+  if (!latest) throw new Error(`The registry lists no stable ${name} version for ${range}`)
+  return latest.join('.')
+}
+
+/**
+ * Installs the archive with exact direct versions and strict peers, so any package's unmet peer
+ * fails the install, then checks the pinned packages resolved as pinned.
+ */
 async function install(
   directory: string,
   manifest: Record<string, unknown>,
   pinned: Record<string, string>
 ) {
   await writeFile(join(directory, 'package.json'), JSON.stringify(manifest, null, 2) + '\n')
-  // Overrides hold transitive copies to the same versions; ts-exec needs its compiler binary.
+  // ts-exec needs its compiler binary.
   await writeFile(
     join(directory, 'pnpm-workspace.yaml'),
-    JSON.stringify({ overrides: pinned, allowBuilds: { '@swc/core': true } }, null, 2) + '\n'
+    JSON.stringify({ allowBuilds: { '@swc/core': true } }, null, 2) + '\n'
   )
-  const output = run(directory, ['pnpm', 'install', '--no-frozen-lockfile'])
+  const { output } = await run(directory, [
+    ...['pnpm', 'install', '--no-frozen-lockfile', '--strict-peer-dependencies'],
+  ])
   if (/unmet peer|issues with peer dependencies|ERR_PNPM_PEER_DEP/i.test(output))
     throw new Error(`Consumer installation reports incompatible peers:\n${output}`)
   for (const [name, version] of Object.entries(pinned)) {
@@ -211,7 +288,8 @@ console.log('RUNTIME_PROBE_PASSED')
 async function checkProfile(selected: string, archive: string, peerRanges: Record<string, string>) {
   const pinned = { ...floor }
   if (selected === 'latest')
-    for (const name of Object.keys(floor)) pinned[name] = resolveLatest(name, peerRanges[name])
+    for (const name of Object.keys(floor))
+      pinned[name] = await resolveLatest(name, peerRanges[name])
   const tools = Object.fromEntries(
     await Promise.all(tooling.map(async (name) => [name, await readInstalledVersion(root, name)]))
   )
@@ -244,11 +322,11 @@ async function checkProfile(selected: string, archive: string, peerRanges: Recor
     )
     await writeFile(join(app, 'consumer.mts'), consumerProbe)
     // The AdonisJS peer declares optional integrations that are absent in a minimal consumer.
-    run(app, [
+    await run(app, [
       ...['pnpm', 'exec', 'tsc', '--noEmit', '--strict', '--skipLibCheck'],
       ...['--module', 'nodenext', '--types', 'node', 'consumer.mts'],
     ])
-    const probe = run(app, ['node', 'consumer.mts'])
+    const { output: probe } = await run(app, ['node', 'consumer.mts'])
     if (!probe.includes('CONSUMER_PROBE_PASSED')) throw new Error(`Consumer probe: ${probe}`)
 
     // Configure the package and serve writes through the host's real framework entry points.
@@ -265,8 +343,8 @@ async function checkProfile(selected: string, archive: string, peerRanges: Recor
     await writeFile(join(app, '.env'), 'NODE_ENV=test\n')
     await writeFile(join(app, '.env.example'), 'NODE_ENV=test\n')
     const node = ['node', '--import=@poppinss/ts-exec']
-    run(app, [...node, 'ace.ts', 'configure', packageName])
-    const served = run(app, [...node, 'boot.ts'], {
+    await run(app, [...node, 'ace.ts', 'configure', packageName])
+    const { output: served } = await run(app, [...node, 'boot.ts'], {
       ...consumerEnv,
       ORIGIN_GUARD_PUBLIC_ORIGIN: 'https://app.example',
       ORIGIN_GUARD_ALLOWED_ORIGINS: 'https://trusted.example',
@@ -301,7 +379,7 @@ async function checkProfile(selected: string, archive: string, peerRanges: Recor
       runtimePins
     )
     await writeFile(join(runtime, 'runtime.mjs'), runtimeProbe)
-    const probe = run(runtime, ['node', 'runtime.mjs'])
+    const { output: probe } = await run(runtime, ['node', 'runtime.mjs'])
     if (!probe.includes('RUNTIME_PROBE_PASSED')) throw new Error(`Runtime probe: ${probe}`)
   } finally {
     await rm(runtime, { recursive: true, force: true })
@@ -309,33 +387,59 @@ async function checkProfile(selected: string, archive: string, peerRanges: Recor
   console.log(`[consumer] PASS ${selected}`)
 }
 
+/** Builds and packs the checkout; a lock keeps concurrent runs from cleaning each other's build. */
+async function packCheckout(archive: string) {
+  const lock = join(root, 'tmp', 'consumer-build.lock')
+  await mkdir(join(root, 'tmp'), { recursive: true })
+  const handle = await open(lock, 'wx').catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST') throw error
+    throw new Error(
+      `Another consumer run is building this checkout (${lock}). Remove the lock if that run has ended.`
+    )
+  })
+  try {
+    await handle.writeFile(String(process.pid))
+    await handle.close()
+    await run(root, ['pnpm', 'build'], process.env)
+    await run(root, ['pnpm', 'pack', '--out', archive], process.env)
+  } finally {
+    await rm(lock, { force: true })
+  }
+}
+
 const workspace = await mkdtemp(join(tmpdir(), 'origin_guard_archive_'))
 try {
   // Every consumer installs one private copy, so a rebuild cannot change the archive mid-run.
   const archive = join(workspace, 'package.tgz')
   const explicitArchive = options.get('package')
-  if (explicitArchive === undefined) {
-    run(root, ['pnpm', 'build'], process.env)
-    run(root, ['pnpm', 'pack', '--out', archive], process.env)
-  } else await cp(resolve(root, explicitArchive), archive)
+  if (explicitArchive === undefined) await packCheckout(archive)
+  else await cp(resolve(root, explicitArchive), archive)
   const extracted = join(workspace, 'extracted')
   await mkdir(extracted)
-  run(workspace, ['tar', '-xzf', archive, '-C', extracted])
+  await run(workspace, ['tar', '-xzf', archive, '-C', extracted])
   const packageRoot = join(extracted, 'package')
-  const files = run(workspace, ['tar', '-tzf', archive])
+  const { stdout: listing } = await run(workspace, ['tar', '-tzf', archive])
+  const files = listing
     .split('\n')
     .filter((line) => line && !line.endsWith('/'))
     .map((line) => line.replace(/^package\//, ''))
   const packed = await readManifest(packageRoot)
   const problems = await listPackageProblems(packageRoot, files, packed.exports)
   if (problems.length) throw new Error(`The archive is not publishable:\n${problems.join('\n')}`)
+
+  const peerRanges: Record<string, string> = packed.peerDependencies ?? {}
+  if (Object.keys(peerRanges).sort().join() !== Object.keys(floor).sort().join())
+    throw new Error(`Packed peers ${Object.keys(peerRanges)} differ from the consumer floor table`)
   for (const [name, version] of Object.entries(floor)) {
-    const declared = packed.peerDependencies?.[name]?.match(/\d+\.\d+\.\d+/)?.[0]
+    const declared = resolveRangeMinimum(name, peerRanges[name])
     if (declared !== version)
       throw new Error(`Peer floor mismatch for ${name}: ${version} vs declared ${declared}`)
   }
-  for (const selected of profiles) await checkProfile(selected, archive, packed.peerDependencies)
+  for (const selected of profiles) await checkProfile(selected, archive, peerRanges)
   console.log(`[consumer] Complete: ${profiles.join(', ')}`)
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error)
+  process.exitCode = interruptedBy === 'SIGINT' ? 130 : interruptedBy === 'SIGTERM' ? 143 : 1
 } finally {
   await rm(workspace, { recursive: true, force: true })
 }
