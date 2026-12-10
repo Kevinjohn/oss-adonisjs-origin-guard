@@ -22,15 +22,17 @@ pnpm quick:test
 
 Run the repository scripts, not the bare tools. They carry the flags used by CI.
 
-| Script              | What it does                                               |
-| ------------------- | ---------------------------------------------------------- |
-| `pnpm format:check` | Checks formatting on tracked files                         |
-| `pnpm lint`         | Runs ESLint with the AdonisJS config (`--max-warnings 0`)  |
-| `pnpm typecheck`    | Runs TypeScript without emitting                           |
-| `pnpm quick:test`   | Runs the Japa test suite                                   |
-| `pnpm test`         | Runs `pnpm quick:test` with 100% coverage thresholds       |
-| `pnpm build`        | Compiles to `build/` and copies stubs                      |
-| `pnpm release`      | Builds, packs, and smoke-tests the release archive locally |
+| Script                    | What it does                                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm format:check`       | Checks formatting on tracked files                                                                                         |
+| `pnpm lint`               | Runs ESLint with the AdonisJS config (`--max-warnings 0`)                                                                  |
+| `pnpm typecheck`          | Runs TypeScript without emitting                                                                                           |
+| `pnpm quick:test`         | Runs the Japa test suite                                                                                                   |
+| `pnpm test`               | Runs `pnpm quick:test` with 100% coverage thresholds                                                                       |
+| `pnpm build`              | Compiles to `build/` and copies stubs                                                                                      |
+| `pnpm test:built-exports` | After `pnpm build`, checks every built entry point and the packed file list                                                |
+| `pnpm test:consumer`      | Packs the package and runs it in consumer applications at the peer floor and latest peers (`--profile=floor\|latest\|all`) |
+| `pnpm release`            | Builds, packs, and runs `pnpm test:consumer` on the release archive locally                                                |
 
 ## Documentation
 

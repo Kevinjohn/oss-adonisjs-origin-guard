@@ -14,7 +14,7 @@ type Cleanup = (handler: () => void | Promise<void>) => void
 async function makeReleaseFixture(
   hashResult: 'missing' | 'failing' | 'malformed' | 'valid',
   cleanup: Cleanup,
-  smokeExit = 0
+  consumerExit = 0
 ) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'origin-guard-release-check-'))
   cleanup(() => rm(directory, { recursive: true, force: true }))
@@ -23,10 +23,6 @@ async function makeReleaseFixture(
   await mkdir(path.join(root, 'bin'), { recursive: true })
   await mkdir(bin)
   await writeFile(path.join(root, 'bin/release_check.sh'), await readFile(releaseScript))
-  await writeFile(
-    path.join(root, 'bin/smoke_packed_package.sh'),
-    `#!/bin/bash\nset -e\ntest "$1" = tmp/release/package.tgz\ntest -f "$1"\necho 'smoke checked packed candidate'\nexit ${smokeExit}\n`
-  )
   await writeFile(path.join(root, 'package.json'), '{"type":"module","version":"0.1.0"}\n')
   await writeFile(
     path.join(root, 'CHANGELOG.md'),
@@ -61,7 +57,7 @@ async function makeReleaseFixture(
 
   await writeFile(
     path.join(bin, 'pnpm'),
-    `#!${process.execPath}\nimport { mkdir, writeFile } from 'node:fs/promises'\nconst commandArguments = process.argv.slice(2)\nif (commandArguments[0] === 'build') process.exit(0)\nif (commandArguments[0] === 'pack') { await mkdir('tmp/release', { recursive: true }); await writeFile('tmp/release/package.tgz', 'fixture archive'); process.exit(0) }\nprocess.exit(2)\n`,
+    `#!${process.execPath}\nimport { existsSync } from 'node:fs'\nimport { mkdir, writeFile } from 'node:fs/promises'\nconst commandArguments = process.argv.slice(2)\nif (commandArguments[0] === 'build') process.exit(0)\nif (commandArguments[0] === 'pack') { await mkdir('tmp/release', { recursive: true }); await writeFile('tmp/release/package.tgz', 'fixture archive'); process.exit(0) }\nif (commandArguments.join(' ') === 'test:consumer --package=tmp/release/package.tgz' && existsSync('tmp/release/package.tgz')) { console.log('consumer checked packed candidate'); process.exit(${consumerExit}) }\nprocess.exit(2)\n`,
     { mode: 0o755 }
   )
   const hashOutput =
@@ -117,7 +113,7 @@ test('release check writes the verified 64-character digest on success', async (
   const result = await runReleaseCheck(fixture)
 
   assert.equal(result.code, 0, result.text)
-  assert.include(result.text, 'smoke checked packed candidate')
+  assert.include(result.text, 'consumer checked packed candidate')
   assert.match(result.text, /ready: v0\.1\.0/)
   assert.include(
     await readFile(path.join(fixture.root, 'tmp/release/notes.md'), 'utf8'),
@@ -126,14 +122,14 @@ test('release check writes the verified 64-character digest on success', async (
   assert.equal(await readFile(fixture.outputFile, 'utf8'), 'version=0.1.0\ntarball=package.tgz\n')
 }).timeout(30_000)
 
-test('release check stops before notes and output if the packed candidate fails its smoke check', async ({
+test('release check stops before notes and output if the packed candidate fails its consumer check', async ({
   assert,
   cleanup,
 }) => {
   const fixture = await makeReleaseFixture('valid', cleanup, 17)
   const result = await runReleaseCheck(fixture)
 
-  assert.include(result.text, 'smoke checked packed candidate')
+  assert.include(result.text, 'consumer checked packed candidate')
   assert.equal(result.code, 17, result.text)
   assert.notInclude(result.text, 'ready: v')
   assert.equal(await readFile(fixture.outputFile, 'utf8'), '')
