@@ -1,8 +1,9 @@
 import { spawn } from 'node:child_process'
-import { cp, mkdir, mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { acquireBuildLock } from './helpers/build_lock.ts'
 import { listPackageProblems } from './helpers/package_contents.ts'
 import { assertPeerFloor, resolveGreatestAccepted } from './helpers/peer_ranges.ts'
 
@@ -354,19 +355,12 @@ async function checkProfile(selected: string, archive: string, peerRanges: Recor
 async function packCheckout(archive: string) {
   const lock = join(root, 'tmp', 'consumer-build.lock')
   await mkdir(join(root, 'tmp'), { recursive: true })
-  const handle = await open(lock, 'wx').catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== 'EEXIST') throw error
-    throw new Error(
-      `Another consumer run is building this checkout (${lock}). Remove the lock if that run has ended.`
-    )
-  })
+  const release = await acquireBuildLock(lock)
   try {
-    await handle.writeFile(String(process.pid))
-    await handle.close()
     await run(root, ['pnpm', 'build'], process.env)
     await run(root, ['pnpm', 'pack', '--out', archive], process.env)
   } finally {
-    await rm(lock, { force: true })
+    await release()
   }
 }
 
