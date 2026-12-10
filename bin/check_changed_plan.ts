@@ -48,6 +48,8 @@ const isDocsInput = (path: string) =>
   /^(docs|\.vitepress|patches|src|stubs)\//.test(path)
 
 const isSpec = (path: string) => /^tests\/.+\.spec\.ts$/.test(path)
+// These specs register tests only against a fresh build, through `pnpm test:built-exports`.
+const isBuiltExportSpec = (path: string) => /^tests\/package_(exports|files)\.spec\.ts$/.test(path)
 const isTypeScript = (path: string) => /\.[cm]?tsx?$/.test(path)
 const isEslintIgnored = (path: string) => /^tmp\//.test(path)
 const isLintable = (path: string) =>
@@ -80,8 +82,9 @@ export function planChangedChecks(
   const paths = changes.map((change) => change.path)
   const present = changes.filter((change) => !change.deleted).map((change) => change.path)
   const formattable = present.filter((path) => path !== 'pnpm-lock.yaml')
-  const specs = present.filter(isSpec)
-  const shouldRunFullSuite = specs.length < changes.length
+  const specs = present.filter((path) => isSpec(path) && !isBuiltExportSpec(path))
+  const shouldRunFullSuite = present.filter(isSpec).length < changes.length
+  const builtExportsChanged = paths.some(isBuiltExportSpec)
   const docsChanged = paths.some(isDocsInput)
   const packageChanged = paths.some((path) => !isOutsidePackage(path))
   const formatAll = paths.some((path) => formatterInputs.some((input) => input.test(path)))
@@ -168,10 +171,17 @@ export function planChangedChecks(
             },
           ]),
     buildSuiteStep({
-      when: packageChanged,
+      when: packageChanged || builtExportsChanged,
       reason: 'no package source changed',
       label: 'build',
       command: ['pnpm', 'build'],
+    }),
+    buildSuiteStep({
+      when: packageChanged || builtExportsChanged,
+      reason: 'no package source changed',
+      label: 'built exports',
+      command: ['pnpm', 'test:built-exports'],
+      options: { countsTests: true, requiresTests: true },
     }),
   ]
 }
