@@ -1,8 +1,11 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { test } from '@japa/runner'
+import { listPackageProblems } from '../bin/helpers/package_contents.ts'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 
 /** Paths `pnpm pack` would put in the package archive. */
 function listPackedFiles(): string[] {
@@ -11,30 +14,17 @@ function listPackedFiles(): string[] {
   return (JSON.parse(pack.stdout) as { files: { path: string }[] }).files.map((file) => file.path)
 }
 
-const rootFiles = ['CHANGELOG.md', 'LICENSE.md', 'README.md', 'package.json']
-
 if (process.env.TEST_BUILT_EXPORTS === '1') {
-  test('packs only the built package and its release documents', ({ assert }) => {
-    const files = listPackedFiles()
-    const unexpected = files.filter(
-      (path) =>
-        !rootFiles.includes(path) &&
-        !(/^build\/.+\.(js|d\.ts|stub)$/.test(path) && !/^build\/(bin|tests)\//.test(path))
-    )
-    assert.deepEqual(unexpected, [])
-    for (const path of [
-      ...rootFiles,
-      'build/index.js',
-      'build/index.d.ts',
-      'build/configure.d.ts',
-      'build/src/types.js',
-      'build/src/types.d.ts',
-      'build/src/origin_guard_middleware.js',
-      'build/src/origin_guard_middleware.d.ts',
-      'build/stubs/main.js',
-      'build/stubs/main.d.ts',
-      'build/stubs/config/origin_guard.stub',
+  test('packs only the built package and its release documents', async ({ assert }) => {
+    assert.deepEqual(await listPackageProblems(root, listPackedFiles(), manifest.exports), [])
+  })
+
+  test('reports a declaration an entry point re-exports when the archive lacks it', async ({
+    assert,
+  }) => {
+    const files = listPackedFiles().filter((path) => path !== 'build/src/errors.d.ts')
+    assert.deepEqual(await listPackageProblems(root, files, manifest.exports), [
+      'Missing packed file: build/src/errors.d.ts',
     ])
-      assert.include(files, path)
   })
 }

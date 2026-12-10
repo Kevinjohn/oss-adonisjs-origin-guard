@@ -3,6 +3,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { listPackageProblems } from './helpers/package_contents.ts'
 
 // Builds and packs the package once, installs the archive into isolated consumer applications
 // against the declared peer floor and the latest peers, and runs the guard through each one.
@@ -320,7 +321,14 @@ try {
   const extracted = join(workspace, 'extracted')
   await mkdir(extracted)
   run(workspace, ['tar', '-xzf', archive, '-C', extracted])
-  const packed = await readManifest(join(extracted, 'package'))
+  const packageRoot = join(extracted, 'package')
+  const files = run(workspace, ['tar', '-tzf', archive])
+    .split('\n')
+    .filter((line) => line && !line.endsWith('/'))
+    .map((line) => line.replace(/^package\//, ''))
+  const packed = await readManifest(packageRoot)
+  const problems = await listPackageProblems(packageRoot, files, packed.exports)
+  if (problems.length) throw new Error(`The archive is not publishable:\n${problems.join('\n')}`)
   for (const [name, version] of Object.entries(floor)) {
     const declared = packed.peerDependencies?.[name]?.match(/\d+\.\d+\.\d+/)?.[0]
     if (declared !== version)
