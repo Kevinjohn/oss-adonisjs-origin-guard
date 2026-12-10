@@ -37,6 +37,9 @@ jobs:
       - run: pnpm build
       - run: pnpm test:built-exports
       # The release gate runs the same consumer check on its candidate archive, so export-map,
-      # peer-floor and setup breaks fail here first.
+      # peer-floor and setup breaks fail here first. It checks the build tested above.
       - name: Test the packed package in consumer applications
-        run: pnpm test:consumer --profile=all
+        run: |
+          rm -rf tmp/checks && mkdir -p tmp/checks
+          pnpm pack --out tmp/checks/package.tgz
+          pnpm test:consumer --profile=all --package=tmp/checks/package.tgz
