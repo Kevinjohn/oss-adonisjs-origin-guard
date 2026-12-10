@@ -34,6 +34,11 @@ Run the repository scripts, not the bare tools. They carry the flags used by CI.
 | `pnpm test:consumer`      | Packs the package and runs it in consumer applications at the peer floor and latest peers (`--profile=floor\|latest\|all`) |
 | `pnpm release`            | Builds, packs, and runs `pnpm test:consumer` on the release archive locally                                                |
 
+`pnpm test:consumer` installs with strict peer checks and its latest profile uses the newest
+peers the ranges accept. An upstream release with an unmet peer therefore fails it, and CI, even
+on a pull request that changes nothing related. That is deliberate: the failure is what a new
+application would hit. Fix compatibility in code or tests; never raise a peer floor for it.
+
 ## Documentation
 
 Run `pnpm install --frozen-lockfile` from the repository root before using the documentation
