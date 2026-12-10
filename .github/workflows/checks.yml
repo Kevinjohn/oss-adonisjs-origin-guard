@@ -35,9 +35,11 @@ jobs:
           disable_search: true
           fail_ci_if_error: false
       - run: pnpm build
-      # The same packed-package smoke the release gate runs, so export-map and setup breaks fail here.
-      - name: Smoke the packed package
+      - run: pnpm test:built-exports
+      # The release gate runs the same consumer check on its candidate archive, so export-map,
+      # peer-floor and setup breaks fail here first. It checks the build tested above.
+      - name: Test the packed package in consumer applications
         run: |
           rm -rf tmp/checks && mkdir -p tmp/checks
-          pnpm pack --pack-destination tmp/checks >/dev/null
-          bash bin/smoke_packed_package.sh "$(ls tmp/checks/*.tgz)"
+          pnpm pack --out tmp/checks/package.tgz
+          pnpm test:consumer --profile=all --package=tmp/checks/package.tgz

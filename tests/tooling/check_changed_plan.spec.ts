@@ -84,6 +84,30 @@ test('package source and manifests run the suite and the build', ({ assert }) =>
   }
 })
 
+test('built-export specs run through a build and pnpm test:built-exports', ({ assert }) => {
+  for (const path of ['tests/package_exports.spec.ts', 'tests/package_files.spec.ts']) {
+    const plan = planChangedChecks(makeChangedPaths(path))
+    const commands = buildRunnableCommandsByLabel(plan)
+    assert.notProperty(commands, 'tests', path)
+    assert.deepEqual(commands.build, ['pnpm', 'build'], path)
+    assert.deepInclude(
+      plan,
+      {
+        label: 'built exports',
+        command: ['pnpm', 'test:built-exports'],
+        countsTests: true,
+        requiresTests: true,
+      },
+      path
+    )
+    assert.deepInclude(
+      planChangedChecks(makeChangedPaths(path), { static: true }),
+      { label: 'built exports', skip: '--static leaves out pnpm test:built-exports' },
+      path
+    )
+  }
+})
+
 test('files the specs read run the full suite without building the package', ({ assert }) => {
   for (const path of ['tests/helpers.ts', 'CHANGELOG.md', '.github/workflows/checks.yml']) {
     const commands = buildRunnableCommandsByLabel(planChangedChecks(makeChangedPaths(path)))
