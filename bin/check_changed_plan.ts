@@ -32,6 +32,21 @@ const formatterInputs = [
   /^pnpm-lock\.yaml$/,
 ]
 
+// Match the documentation workflow inputs, including repository-wide Markdown links.
+const docsInputs = [
+  'index.ts',
+  'configure.ts',
+  'bin/docs_check.ts',
+  'typedoc.json',
+  'tsconfig.json',
+  '.github/workflows/docs.yml',
+  ...dependencyFiles,
+]
+const isDocsInput = (path: string) =>
+  path.endsWith('.md') ||
+  docsInputs.includes(path) ||
+  /^(docs|\.vitepress|patches|src|stubs)\//.test(path)
+
 const isSpec = (path: string) => /^tests\/.+\.spec\.ts$/.test(path)
 const isTypeScript = (path: string) => /\.[cm]?tsx?$/.test(path)
 const isEslintIgnored = (path: string) => /^tmp\//.test(path)
@@ -53,7 +68,7 @@ interface CheckStepInput {
 }
 
 export interface PlanOptions {
-  /** Leave out every whole suite and the package build: one shared run covers them for a batch. */
+  /** Leave out whole suites and builds so one shared run can cover them for a batch. */
   static?: boolean
 }
 
@@ -67,6 +82,7 @@ export function planChangedChecks(
   const formattable = present.filter((path) => path !== 'pnpm-lock.yaml')
   const specs = present.filter(isSpec)
   const shouldRunFullSuite = specs.length < changes.length
+  const docsChanged = paths.some(isDocsInput)
   const packageChanged = paths.some((path) => !isOutsidePackage(path))
   const formatAll = paths.some((path) => formatterInputs.some((input) => input.test(path)))
 
@@ -78,7 +94,7 @@ export function planChangedChecks(
     options = {},
   }: CheckStepInput): PlannedCheckStep =>
     when ? { label, command, ...options } : { label, skip: reason }
-  // Under --static a suite the files select is named in a skip line instead of run.
+  // Under --static, report selected whole suites and builds as skipped.
   const buildSuiteStep = (input: CheckStepInput): PlannedCheckStep =>
     input.when && staticOnly
       ? { label: input.label, skip: `--static leaves out ${input.command.join(' ')}` }
@@ -126,6 +142,18 @@ export function planChangedChecks(
       reason: 'no TypeScript or type configuration changed',
       label: 'typecheck',
       command: ['pnpm', 'typecheck'],
+    }),
+    buildCheckStep({
+      when: docsChanged,
+      reason: 'no documentation inputs changed',
+      label: 'docs check',
+      command: ['pnpm', 'docs:check'],
+    }),
+    buildSuiteStep({
+      when: docsChanged,
+      reason: 'no documentation inputs changed',
+      label: 'docs build',
+      command: ['pnpm', 'docs:build'],
     }),
     ...(!shouldRunFullSuite
       ? [specsOnly]

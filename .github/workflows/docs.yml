@@ -6,8 +6,7 @@ on:
     paths: &docs_paths
       - 'docs/**'
       - '.vitepress/**'
-      - 'README.md'
-      - 'DECISIONS.md'
+      - '**/*.md'
       - 'index.ts'
       - 'configure.ts'
       - 'src/**'

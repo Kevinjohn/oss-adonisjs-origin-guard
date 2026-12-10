@@ -18,4 +18,4 @@ When Origin Guard replaces Shield's token-based CSRF check, disable Shield's CSR
 running both protections. A non-browser client without fetch metadata can send a trusted `Origin`
 header on unsafe requests. The package does not issue or verify a form token.
 
-For standalone parsing and decision helpers, see the [generated API](../reference/api/).
+For standalone parsing and decision helpers, see the [API overview](../reference/api.md).

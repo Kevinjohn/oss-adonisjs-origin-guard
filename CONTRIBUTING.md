@@ -32,6 +32,21 @@ Run the repository scripts, not the bare tools. They carry the flags used by CI.
 | `pnpm build`        | Compiles to `build/` and copies stubs                      |
 | `pnpm release`      | Builds, packs, and smoke-tests the release archive locally |
 
+## Documentation
+
+Run `pnpm install --frozen-lockfile` from the repository root before using the documentation
+scripts.
+
+| Script            | What it does                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm docs:check` | Checks local links, heading anchors and marked source examples in Markdown. It runs from a fresh checkout after installation. |
+| `pnpm docs:api`   | Generates the public API reference with TypeDoc.                                                                              |
+| `pnpm docs:dev`   | Generates the API reference and starts the VitePress preview.                                                                 |
+| `pnpm docs:build` | Generates the API reference and builds the static site.                                                                       |
+
+`pnpm check:changed` selects `pnpm docs:check` and `pnpm docs:build` when Markdown, site or
+TypeDoc inputs change. With `--static`, it still checks the Markdown and skips the site build.
+
 ## Code of conduct
 
 Everyone taking part in this project follows the [code of conduct](CODE_OF_CONDUCT.md).

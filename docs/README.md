@@ -10,7 +10,7 @@ boundaries and the generated public API.
 - [Request rules](guide/request-rules.md): see which unsafe requests are accepted or refused.
 - [Operations and trust boundaries](guide/operations.md): middleware order, proxy trust and error handling.
 - [Configuration and errors](reference/index.md): configuration requirements and exception behavior.
-- [Generated API](reference/api/): public exports and TypeScript contracts.
+- [API overview](reference/api.md): public entry points and links to the TypeScript source.
 
 ## Project information
 
