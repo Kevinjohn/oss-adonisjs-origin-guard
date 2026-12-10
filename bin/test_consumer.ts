@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listPackageProblems } from './helpers/package_contents.ts'
+import { assertPeerFloor, resolveGreatestAccepted } from './helpers/peer_ranges.ts'
 
 // Builds and packs the package once, installs the archive into isolated consumer applications
 // against the declared peer floor and the latest peers, and runs the guard through each one.
@@ -120,48 +121,10 @@ async function readInstalledVersion(directory: string, name: string): Promise<st
   return manifest.version
 }
 
-type Version = [number, number, number]
-const parseVersion = (version: string) => version.split('.').map(Number) as Version
-const compareVersions = (a: Version, b: Version) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
-
-/** The alternatives of a peer range; only `^x.y.z` and `~x.y.z` joined by `||` are supported. */
-function parseRange(name: string, range: string) {
-  return range.split('||').map((alternative) => {
-    const match = /^\s*([\^~])(\d+)\.(\d+)\.(\d+)\s*$/.exec(alternative)
-    if (!match || (match[1] === '^' && match[2] === '0'))
-      throw new Error(`Unsupported ${name} peer range: ${range}`)
-    return { operator: match[1], minimum: match.slice(2).map(Number) as Version }
-  })
-}
-
-/** The lowest version a peer range accepts. */
-function resolveRangeMinimum(name: string, range: string): string {
-  const [lowest] = parseRange(name, range)
-    .map(({ minimum }) => minimum)
-    .sort(compareVersions)
-  return lowest.join('.')
-}
-
 /** The greatest stable published version a peer range accepts, whatever the dist-tags say. */
 async function resolveLatest(name: string, range: string): Promise<string> {
   const { stdout } = await run(root, ['pnpm', 'view', name, 'versions', '--json'])
-  const listed: unknown = JSON.parse(stdout)
-  const alternatives = parseRange(name, range)
-  const accepted = (Array.isArray(listed) ? listed : [listed])
-    .filter((version): version is string => /^\d+\.\d+\.\d+$/.test(String(version)))
-    .map(parseVersion)
-    .filter((version) =>
-      alternatives.some(
-        ({ operator, minimum }) =>
-          compareVersions(version, minimum) >= 0 &&
-          version[0] === minimum[0] &&
-          (operator === '^' || version[1] === minimum[1])
-      )
-    )
-    .sort(compareVersions)
-  const latest = accepted.at(-1)
-  if (!latest) throw new Error(`The registry lists no stable ${name} version for ${range}`)
-  return latest.join('.')
+  return resolveGreatestAccepted(name, range, JSON.parse(stdout))
 }
 
 /**
@@ -428,13 +391,7 @@ try {
   if (problems.length) throw new Error(`The archive is not publishable:\n${problems.join('\n')}`)
 
   const peerRanges: Record<string, string> = packed.peerDependencies ?? {}
-  if (Object.keys(peerRanges).sort().join() !== Object.keys(floor).sort().join())
-    throw new Error(`Packed peers ${Object.keys(peerRanges)} differ from the consumer floor table`)
-  for (const [name, version] of Object.entries(floor)) {
-    const declared = resolveRangeMinimum(name, peerRanges[name])
-    if (declared !== version)
-      throw new Error(`Peer floor mismatch for ${name}: ${version} vs declared ${declared}`)
-  }
+  assertPeerFloor(floor, peerRanges)
   for (const selected of profiles) await checkProfile(selected, archive, peerRanges)
   console.log(`[consumer] Complete: ${profiles.join(', ')}`)
 } catch (error) {
