@@ -253,7 +253,10 @@ export async function listWorkingTreeFiles(
 export async function checkDocumentation(root: string, files?: string[]): Promise<Diagnostic[]> {
   let selected = files
   if (!selected) {
-    const markdown = await listWorkingTreeFiles(root, { includeUntracked: true, pathspec: ['*.md'] })
+    const markdown = await listWorkingTreeFiles(root, {
+      includeUntracked: true,
+      pathspec: ['*.md'],
+    })
     // Historical entries keep links to the documentation layout that existed when written.
     selected = markdown.filter((file) => file !== 'CHANGELOG.md')
   }
