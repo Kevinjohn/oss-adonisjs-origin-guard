@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a VitePress documentation site, a TypeDoc API reference and source documentation checks.
+
 ## 0.8.1 - 2026-12-07
 
 - Add an optional TypeScript peer and Japa assertions for the public config and middleware types.

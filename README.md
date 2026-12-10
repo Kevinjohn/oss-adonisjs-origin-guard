@@ -126,6 +126,8 @@ if (error instanceof errors.E_ORIGIN_GUARD_REJECTED) {
 
 ## Where to go next
 
+- **Documentation site**: [Documentation for main](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/blob/main/docs/README.md) — installation, middleware
+  setup, origin rules, proxy trust and the generated API reference.
 - **User stories**: [user-stories/README.md](user-stories/README.md) — source-reviewed header
   checks, origin parsing rules and Mermaid diagrams.
 - **Design & adoption**: [DECISIONS.md](DECISIONS.md) — header semantics, proxy assumptions and
