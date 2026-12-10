@@ -55,7 +55,7 @@ const isLintable = (path: string) =>
 
 /** Files that cannot change the built package. */
 function isOutsidePackage(path: string): boolean {
-  return /^(tests|\.github|user-stories)\//.test(path) || /^[^/]+\.md$/.test(path)
+  return /^(tests|docs|\.github|user-stories)\//.test(path) || /^[^/]+\.md$/.test(path)
 }
 
 /** One step the files may select; `reason` is the skip line when they do not. */

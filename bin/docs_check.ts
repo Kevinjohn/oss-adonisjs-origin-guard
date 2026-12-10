@@ -209,22 +209,54 @@ function collectLinks(markdown: Markdown): { target: string; line: number }[] {
   return output
 }
 
+type WorkingTreeFileOptions = {
+  includeUntracked?: boolean
+  pathspec?: string[]
+}
+
+/** List indexed files after excluding confirmed working-tree deletions, optionally adding untracked files. */
+export async function listWorkingTreeFiles(
+  root: string,
+  { includeUntracked = false, pathspec = [] }: WorkingTreeFileOptions = {}
+): Promise<string[]> {
+  const gitPaths = (args: string[]) =>
+    execFileSync('git', [...args, '-z', '--', ...pathspec], { cwd: root, encoding: 'utf8' })
+      .split('\0')
+      .filter(Boolean)
+  const deleted = new Set(
+    gitPaths(['diff-files', '--name-only', '--diff-filter=D', '--no-renames'])
+  )
+  const indexed = gitPaths([
+    'ls-files',
+    '--cached',
+    ...(includeUntracked ? ['--others', '--exclude-standard'] : []),
+  ])
+  if (deleted.size) {
+    const canonicalRoot = resolve(await realpath(root))
+    for (const path of deleted) {
+      // Git also reports deletions when an indexed parent is replaced with a symlink.
+      // Keep those paths if they resolve to a file or need the checker's diagnostics.
+      try {
+        const physicalPath = await resolvePhysicalTarget(canonicalRoot, resolve(root, path), path)
+        await stat(physicalPath)
+      } catch (error) {
+        if (isMissing(error)) continue
+        if (!(error instanceof OutsideCheckoutError) && !readErrorCode(error)) throw error
+      }
+      deleted.delete(path)
+    }
+  }
+  return [...new Set(indexed.filter((path) => !deleted.has(path)))].sort()
+}
+
 /** Check local links, GitHub-style ATX heading anchors, and marked source-region examples. */
 export async function checkDocumentation(root: string, files?: string[]): Promise<Diagnostic[]> {
-  const selected =
-    files ??
-    [
-      ...new Set(
-        execFileSync(
-          'git',
-          ['ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', '*.md'],
-          { cwd: root, encoding: 'utf8' }
-        )
-          .split('\0')
-          // Historical entries keep links to the documentation layout that existed when written.
-          .filter((file) => Boolean(file) && file !== 'CHANGELOG.md')
-      ),
-    ].sort()
+  let selected = files
+  if (!selected) {
+    const markdown = await listWorkingTreeFiles(root, { includeUntracked: true, pathspec: ['*.md'] })
+    // Historical entries keep links to the documentation layout that existed when written.
+    selected = markdown.filter((file) => file !== 'CHANGELOG.md')
+  }
   const diagnostics: Diagnostic[] = []
   const cache = new Map<string, Promise<string>>()
   let canonicalRoot: string
