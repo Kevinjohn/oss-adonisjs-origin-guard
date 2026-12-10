@@ -27,4 +27,4 @@ root, as named exports and in the `errors` namespace. The default response is st
 `{ error: 'Cross-site request rejected.' }`. The application may catch this exception in its own
 HTTP exception handler to choose a response format.
 
-[API overview and source links](api.md).
+[API overview and source links](api-overview.md).

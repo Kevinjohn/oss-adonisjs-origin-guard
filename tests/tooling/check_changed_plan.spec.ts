@@ -131,7 +131,7 @@ test('docs inputs select source checking and a site build', ({ assert }) => {
 
 test('a documentation page selects the site build without a package build', ({ assert }) => {
   const commands = buildRunnableCommandsByLabel(
-    planChangedChecks(makeChangedPaths('docs/reference/api.md'))
+    planChangedChecks(makeChangedPaths('docs/reference/api-overview.md'))
   )
 
   assert.deepEqual(commands['docs build'], ['pnpm', 'docs:build'])
