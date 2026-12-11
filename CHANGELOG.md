@@ -2,8 +2,11 @@
 
 ## Unreleased
 
-- Add a VitePress documentation site, a TypeDoc API reference and source documentation checks.
-- Publish the documentation on GitHub Pages and document how to allow a second application origin.
+## 0.8.2 - 2026-12-11
+
+- Publish the documentation site and generated API reference, including a guide for allowing a second
+  application origin.
+- Verify the packed package in consumer apps at the supported peer floor and with the latest supported peers.
 
 ## 0.8.1 - 2026-12-07
 
