@@ -31,12 +31,14 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 ```mermaid
 flowchart TD
-    P["Application boots with validated write origins"] --> A["Browser sends a request to the configured application"]
-    A --> X1{"Browser requires CORS preflight for the write?"}
-    X1 -->|No| B
-    X1 -->|Yes| X2{"Host CORS permits the preflight?"}
-    X2 -->|No| X3["Browser does not send the write"]
-    X2 -->|Yes| B{"GET, HEAD or OPTIONS?"}
+    P["Application boots with validated write origins"] --> A["Frontend asks the browser to send a write to the application"]
+    A --> X1{"Browser requires a CORS preflight?"}
+    X1 -->|No| W["Browser sends the write"]
+    X1 -->|Yes| X2["Browser sends an OPTIONS preflight"]
+    X2 --> X3{"Host CORS permits the preflight?"}
+    X3 -->|No| X4["Browser does not send the write"]
+    X3 -->|Yes| W
+    W --> B{"GET, HEAD or OPTIONS?"}
     B -->|Yes| C["Request continues through the middleware stack"]
     B -->|No| D{"Origin present and not empty?"}
     D -->|Yes| E{"Origin is the public origin or an allowed origin?"}
