@@ -11,7 +11,7 @@ The [v0.5.0 changelog](../CHANGELOG.md#050---2026-11-30) records the release cha
 | Bare syntax and transport       | [origins](../src/origins.ts) checks bare syntax before parsing any origin. The public origin must already be serialized. Standalone list parsing normalizes entries, and [defineConfig](../src/define_config.ts) requires HTTPS for the production write allowlist. | US-ORIGIN-02 and US-ORIGIN-03 distinguish the public origin, standalone list parser and configured write allowlist.           |
 | Verified reverse proxies        | [isPrivatePeer](../src/private_peer.ts) checks loopback, RFC 1918 IPv4 ranges, `::1` and `fc00::/7`. The [host policy](../README.md#trust-a-proxy) verifies proxy identities and controls network access.                                                           | US-ORIGIN-04 distinguishes private range membership from deployment trust.                                                    |
 
-The [installation story](US-ORIGIN-05-install-and-start.md) covers fresh installs and configure reruns at reviewed source revision `78b3bed` (`main`). The [consumer adoption decision](../DECISIONS.md#consumer-adoption) describes the host changes for applications upgrading their v0.4.0 middleware registration.
+The [installation story](US-ORIGIN-05-install-and-start.md) covers fresh installs and configure reruns at the [reviewed source revision](README.md). The [consumer adoption decision](../DECISIONS.md#consumer-adoption) describes the host changes for applications upgrading their v0.4.0 middleware registration.
 
 ## Guide discrepancy (resolved)
 

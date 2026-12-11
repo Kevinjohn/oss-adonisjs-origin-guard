@@ -4,8 +4,8 @@ As an application developer, I want Ace to install the origin-check middleware a
 
 **Status:** Operator
 **Access:** Developer who controls the host's installation and configuration.
-**Entry:** Install the [v0.8.0 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
-**Documentation:** [Installation and host settings](../README.md#install).
+**Entry:** Install the [v0.8.1 release](../README.md#install), then run `node ace configure @kevinjohn/adonisjs-origin-guard` from the app.
+**Documentation:** [Installation and host settings](../docs/guide/getting-started.md).
 **Source:** [Configure hook](../configure.ts), [config stub](../stubs/config/origin_guard.stub), [defineConfig](../src/define_config.ts), [middleware](../src/origin_guard_middleware.ts).
 **Coverage:** [Scratch application and startup tests](../tests/configure.spec.ts) and [packed consumer checks](../bin/test_consumer.ts).
 

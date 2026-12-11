@@ -1,6 +1,6 @@
 # Capability coverage
 
-The five rows map observable package or host actions to their stories at reviewed source revision `78b3bed` (`main`). Existing means the story predates this refresh; New would mean newly documented, not newly implemented. The catalogue was first reconciled at `29bde16` (`v0.7.0`).
+The five rows map observable package or host actions to their stories at the [reviewed source revision](README.md). The five existing story IDs and paths carry forward from the previous review.
 
 | Story                                                    | Action                                                                                                         | Access                                                                           | Status   | Catalogue |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------- | --------- |
