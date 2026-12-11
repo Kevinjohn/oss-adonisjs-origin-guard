@@ -39,6 +39,7 @@ export default class OriginGuardMiddleware {
     this.#config = resolved
   }
 
+  /** Continues safe methods and unsafe requests from a trusted origin, or throws a 403. */
   async handle({ request }: HttpContext, next: NextFn) {
     if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return next()
 
