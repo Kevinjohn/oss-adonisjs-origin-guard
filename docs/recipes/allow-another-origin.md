@@ -14,8 +14,11 @@ Restart the application so it loads the new settings. Use a comma-separated list
 frontends need access. Each entry is an origin with a scheme, hostname and optional port. A change
 to any of those parts requires a matching entry.
 
-Verify a write from the trusted frontend reaches the application middleware that follows Origin
-Guard. A write that presents a different, unlisted origin still receives
-`E_ORIGIN_GUARD_REJECTED` (403). If the browser also needs cross-origin access to the response,
-configure the application's CORS middleware for the same frontend. See the
-[request rules](../guide/request-rules.md) for how Origin Guard evaluates headers.
+Configure the application's CORS middleware to allow the trusted frontend and the methods and
+headers it uses. A browser requires a successful CORS preflight before sending writes such as
+a JSON `POST`. CORS also controls whether frontend JavaScript can read the response.
+
+Verify a write from the trusted frontend reaches the middleware that follows Origin Guard. A
+write that reaches Origin Guard with an unlisted origin receives `E_ORIGIN_GUARD_REJECTED` (403).
+See the [request rules](../guide/request-rules.md) and
+[browser CORS behavior](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making-cross-origin-requests).
