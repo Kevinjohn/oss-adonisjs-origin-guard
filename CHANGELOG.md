@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add a VitePress documentation site, a TypeDoc API reference and source documentation checks.
+- Publish the documentation on GitHub Pages and document how to allow a second application origin.
 
 ## 0.8.1 - 2026-12-07
 

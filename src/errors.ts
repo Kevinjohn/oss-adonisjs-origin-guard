@@ -20,6 +20,7 @@ export class OriginGuardRejectedException extends Exception {
     super()
   }
 
+  /** Logs the rejected request with origin and fetch-site headers capped at 512 characters. */
   report(error: this, ctx: HttpContext) {
     // Any real origin fits; the cap keeps a flood of oversized headers from inflating the log.
     const logged = (name: string) => ctx.request.header(name)?.slice(0, 512)
@@ -29,6 +30,7 @@ export class OriginGuardRejectedException extends Exception {
     )
   }
 
+  /** Sends the rejection as JSON with the exception's 403 status. */
   async handle(error: this, ctx: HttpContext) {
     ctx.response.status(error.status).send({ error: error.message })
   }

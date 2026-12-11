@@ -1,7 +1,7 @@
 export const nav = [
   { text: 'Guide', link: '/guide/getting-started' },
   { text: 'Request rules', link: '/guide/request-rules' },
-  { text: 'Operations', link: '/guide/operations' },
+  { text: 'Recipes', link: '/recipes/allow-another-origin' },
   { text: 'API', link: '/reference/api/' },
 ]
 
@@ -13,6 +13,10 @@ export const sidebar = [
       { text: 'Request rules', link: '/guide/request-rules' },
       { text: 'Operations and trust boundaries', link: '/guide/operations' },
     ],
+  },
+  {
+    text: 'Recipes',
+    items: [{ text: 'Allow another application origin', link: '/recipes/allow-another-origin' }],
   },
   {
     text: 'Reference',
