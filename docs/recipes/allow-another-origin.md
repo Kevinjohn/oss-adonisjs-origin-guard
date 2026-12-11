@@ -21,4 +21,4 @@ a JSON `POST`. CORS also controls whether frontend JavaScript can read the respo
 Verify a write from the trusted frontend reaches the middleware that follows Origin Guard. A
 write that reaches Origin Guard with an unlisted origin receives `E_ORIGIN_GUARD_REJECTED` (403).
 See the [request rules](../guide/request-rules.md) and
-[browser CORS behavior](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making-cross-origin-requests).
+[browser CORS behavior](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch#making_cross-origin_requests).
