@@ -1,6 +1,6 @@
 # Reference
 
-Source baseline `29bde16` (0.7.0).
+See the [reviewed source revision](README.md) for the catalogue baseline.
 
 ## Actors and boundaries
 
@@ -15,7 +15,7 @@ Source baseline `29bde16` (0.7.0).
 - Shared bare syntax checks and list normalization: [`src/origins.ts`](../src/origins.ts).
 - Optional address-range check for the host proxy policy: [`src/private_peer.ts`](../src/private_peer.ts).
 - Production HTTPS policy for configured write origins: [defineConfig](../src/define_config.ts).
-- Contracts and host wiring examples: [README](../README.md). See also the [integration decisions](../DECISIONS.md) for installation and consumer adoption.
+- Contracts and host wiring examples: [README](../README.md), [request rules](../docs/guide/request-rules.md), [operations](../docs/guide/operations.md) and the [API overview](../docs/reference/api-overview.md). See also the [integration decisions](../DECISIONS.md) for installation and consumer adoption.
 - Test evidence: [`tests/origin_check.spec.ts`](../tests/origin_check.spec.ts), [`tests/origins.spec.ts`](../tests/origins.spec.ts), [`tests/private_peer.spec.ts`](../tests/private_peer.spec.ts), [startup and real HTTP fixture](../tests/configure.spec.ts).
 
 ## Availability

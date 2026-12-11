@@ -1,6 +1,6 @@
 # User story catalogue
 
-Describes the package entry points, host integration, boot checks and request decisions for five public actions at reviewed source revision `78b3bed` (`main`); the catalogue was first reconciled at `29bde16` (`v0.7.0`).
+Describes the package entry points, host integration, boot checks and request decisions for five public actions at reviewed source revision `fdac38e504a5cf4c18ece328379157cf9fb109e9` (`main`, package v0.8.1). The previously reviewed revision `78b3bed` remains the baseline for unchanged request behavior.
 
 ## Index
 

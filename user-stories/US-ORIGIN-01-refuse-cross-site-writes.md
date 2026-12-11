@@ -5,7 +5,7 @@ As an application developer, I want browser writes from untrusted origins refuse
 **Status:** Current
 **Access:** Application developer who controls `start/kernel.ts` and the host's origin settings. Applies to every request through the server middleware stack. Hosts can also call the exported decision helper directly.
 **Entry:** [Ace configure](US-ORIGIN-05-install-and-start.md) registers the package middleware in `start/kernel.ts`. Hosts can call `isTrustedUnsafeOrigin({ origin, fetchSite }, config)` directly to get a boolean for the two optional headers.
-**Documentation:** [Refuse cross-site writes](../README.md#refuse-cross-site-writes).
+**Documentation:** [Request rules](../docs/guide/request-rules.md), [rejection handling and logs](../docs/guide/operations.md#rejections-and-logs) and the [trusted frontend recipe](../docs/recipes/allow-another-origin.md).
 **Source:** [Middleware](../src/origin_guard_middleware.ts) and [origin decision](../src/origin_check.ts).
 **Coverage:** [Origin-check tests](../tests/origin_check.spec.ts) and [HTTP startup fixture](../tests/configure.spec.ts).
 
@@ -21,7 +21,8 @@ As an application developer, I want browser writes from untrusted origins refuse
 - `GET`, `HEAD` and `OPTIONS` pass through without reading either header.
 - A non-empty Origin decides the outcome even when Sec-Fetch-Site disagrees. Any other method is accepted when `Origin` equals the public origin or an allowed origin exactly, or when `Origin` is absent or empty and `Sec-Fetch-Site` is `same-origin`.
 - If `origin_guard` configuration is missing, middleware construction throws `RuntimeException` with setup guidance. It also throws `RuntimeException`, naming the key, when the public origin or `allowedOrigins` is not in serialized form (a config that bypasses `defineConfig`). AdonisJS constructs the middleware for each request, so every request through the server stack fails until the config is corrected.
-- Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, throws `E_ORIGIN_GUARD_REJECTED` and stops the rest of the stack. The exception has status `403`. The built-in AdonisJS server fallback sends the exception message as text when no app handler is registered. An app handler delegating to the exception’s `handle` sends `403` with `{ "error": "Cross-site request rejected." }`. An app handler can render its own response. The framework's exception reporting logs each rejection at `warn` with the request's `Origin` and `Sec-Fetch-Site`.
+- Every other write, including `Origin: null`, a `same-site` or `cross-site` fetch without `Origin`, and a request with neither header, throws `E_ORIGIN_GUARD_REJECTED` and stops the rest of the stack. The exception has status `403`. The built-in AdonisJS server fallback sends the exception message as text when no app handler is registered. An app handler delegating to the exception’s `handle` sends `403` with `{ "error": "Cross-site request rejected." }`. An app handler can render its own response. When AdonisJS reports the exception through its `report` method, the request logger logs a warning with `request_id`, `origin` and `fetchSite`. Header values are capped at 512 characters each. The exception report bypasses the app handler’s `context()` and `getErrorLogLevel()` overrides. Its `ignoreStatuses` and `ignoreCodes` can still suppress the report.
+- A browser calling from an allowed frontend origin also needs host CORS settings. A write that requires preflight, such as a JSON `POST`, reaches Origin Guard only after preflight succeeds. CORS controls whether frontend JavaScript can read the response.
 - `Host` and the request protocol are never consulted. A non-browser client without fetch metadata can supply a trusted `Origin`.
 - The host supplies validated configuration at startup. Each time the middleware is constructed, it checks that the configured origins are in serialized form; it does not reapply the environment's HTTPS policy. It then compares request headers with that configuration.
 - The host turns off Shield's token-based CSRF if this middleware replaces it; the package does not. The host must keep GET, HEAD and OPTIONS free of state-changing actions and apply authentication and authorisation separately.
@@ -30,8 +31,14 @@ As an application developer, I want browser writes from untrusted origins refuse
 
 ```mermaid
 flowchart TD
-    P["Application boots with validated write origins"] --> A["Browser sends a request to the configured application"]
-    A --> B{"GET, HEAD or OPTIONS?"}
+    P["Application boots with validated write origins"] --> A["Frontend asks the browser to send a write to the application"]
+    A --> X1{"Browser requires a CORS preflight?"}
+    X1 -->|No| W["Browser sends the write"]
+    X1 -->|Yes| X2["Browser sends an OPTIONS preflight"]
+    X2 --> X3{"Host CORS permits the preflight?"}
+    X3 -->|No| X4["Browser does not send the write"]
+    X3 -->|Yes| W
+    W --> B{"GET, HEAD or OPTIONS?"}
     B -->|Yes| C["Request continues through the middleware stack"]
     B -->|No| D{"Origin present and not empty?"}
     D -->|Yes| E{"Origin is the public origin or an allowed origin?"}
@@ -70,6 +77,7 @@ flowchart TD
     V -->|No app handler| L["AdonisJS server fallback sends 403 and message text"]
     V -->|App delegates to the exception| J["OriginGuardRejectedException.handle sends 403 JSON"]
     V -->|App handles exception itself| K["App chooses response"]
+    V -.->|Handler delegates reporting and does not ignore error| Z["Exception report logs warn with request ID and capped header values"]
 ```
 
 **Code references:** [Boot validation](US-ORIGIN-05-install-and-start.md#code-flow), [OriginGuardMiddleware](../src/origin_guard_middleware.ts), [isTrustedUnsafeOrigin](../src/origin_check.ts), [OriginGuardConfig](../src/types.ts), [default exception handler](../src/errors.ts).
