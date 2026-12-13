@@ -75,6 +75,7 @@ async function makeReleaseFixture(
     ...process.env,
     PATH: `${bin}${path.delimiter}${path.dirname(process.execPath)}:/usr/bin:/bin`,
     GITHUB_OUTPUT: outputFile,
+    GITHUB_SHA: 'a'.repeat(40),
   }
   delete environment.NODE_OPTIONS
   return { directory, root, outputFile, environment }
@@ -119,7 +120,10 @@ test('release check writes the verified 64-character digest on success', async (
     await readFile(path.join(fixture.root, 'tmp/release/notes.md'), 'utf8'),
     `SHA-256: \`${digest}\``
   )
-  assert.equal(await readFile(fixture.outputFile, 'utf8'), 'version=0.1.0\ntarball=package.tgz\n')
+  assert.match(
+    await readFile(fixture.outputFile, 'utf8'),
+    /^version=0\.1\.0\ntarball=package\.tgz\nsha256=[a-f0-9]{64}\ncommit=[a-f0-9]{40}\nnotes_sha256=[a-f0-9]{64}\n$/
+  )
 }).timeout(30_000)
 
 test('release check stops before notes and output if the packed candidate fails its consumer check', async ({

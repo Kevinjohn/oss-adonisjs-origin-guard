@@ -6,6 +6,13 @@ import { fileURLToPath } from 'node:url'
 import { acquireBuildLock } from './helpers/build_lock.ts'
 import { listPackageProblems } from './helpers/package_contents.ts'
 import { assertPeerFloor, resolveGreatestAccepted } from './helpers/peer_ranges.ts'
+import {
+  assertCandidatePath,
+  digest,
+  readSuiteArchives,
+  verifyCandidate,
+  writeSuiteEvidence,
+} from './suite_artifacts.ts'
 
 // Builds and packs the package once, installs the archive into isolated consumer applications
 // against the declared peer floor and the latest peers, and runs the guard through each one.
@@ -249,7 +256,12 @@ await assert.rejects(guard.handle(write('https://evil.example'), async () => 're
 console.log('RUNTIME_PROBE_PASSED')
 `
 
-async function checkProfile(selected: string, archive: string, peerRanges: Record<string, string>) {
+async function checkProfile(
+  selected: string,
+  archive: string,
+  peerRanges: Record<string, string>,
+  expectedVersion: string
+) {
   const pinned = { ...floor }
   if (selected === 'latest')
     for (const name of Object.keys(floor))
@@ -284,6 +296,11 @@ async function checkProfile(selected: string, archive: string, peerRanges: Recor
       },
       pinned
     )
+    const installedPackageVersion = await readInstalledVersion(app, packageName)
+    if (installedPackageVersion !== expectedVersion)
+      throw new Error(
+        `Installed ${packageName} ${installedPackageVersion}, expected ${expectedVersion}`
+      )
     await writeFile(join(app, 'consumer.mts'), consumerProbe)
     // The AdonisJS peer declares optional integrations that are absent in a minimal consumer.
     await run(app, [
@@ -368,9 +385,15 @@ const workspace = await mkdtemp(join(tmpdir(), 'origin_guard_archive_'))
 try {
   // Every consumer installs one private copy, so a rebuild cannot change the archive mid-run.
   const archive = join(workspace, 'package.tgz')
-  const explicitArchive = options.get('package')
+  const suiteCandidate = process.env.SUITE_CANDIDATE_TARBALL
+  assertCandidatePath(options.get('package'))
+  await readSuiteArchives()
+  const explicitArchive = options.get('package') ?? suiteCandidate
   if (explicitArchive === undefined) await packCheckout(archive)
   else await cp(resolve(root, explicitArchive), archive)
+  const suiteSha256 = suiteCandidate ? await verifyCandidate(suiteCandidate) : undefined
+  if (suiteSha256 && (await digest(archive)) !== suiteSha256)
+    throw new Error('Copied candidate archive digest mismatch')
   const extracted = join(workspace, 'extracted')
   await mkdir(extracted)
   await run(workspace, ['tar', '-xzf', archive, '-C', extracted])
@@ -386,7 +409,12 @@ try {
 
   const peerRanges: Record<string, string> = packed.peerDependencies ?? {}
   assertPeerFloor(floor, peerRanges)
-  for (const selected of profiles) await checkProfile(selected, archive, peerRanges)
+  for (const selected of profiles) await checkProfile(selected, archive, peerRanges, packed.version)
+  if (suiteSha256) {
+    if (profiles.length !== 1)
+      throw new Error('Suite evidence requires exactly one profile per invocation')
+    await writeSuiteEvidence(packed.name, packed.version, suiteSha256, profiles[0])
+  }
   console.log(`[consumer] Complete: ${profiles.join(', ')}`)
 } catch (error) {
   console.error(error instanceof Error ? error.message : error)
