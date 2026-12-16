@@ -1,5 +1,9 @@
 {
   "extends": "@adonisjs/tsconfig/tsconfig.package.json",
-  "compilerOptions": { "rootDir": "./", "outDir": "./build", "emitDecoratorMetadata": true },
-  "exclude": ["node_modules", "build", "tmp/**", "examples/**"]
+  "compilerOptions": {
+    "rootDir": "./",
+    "outDir": "./build",
+    "emitDecoratorMetadata": true
+  },
+  "exclude": ["node_modules", "build", "tmp/**"]
 }
