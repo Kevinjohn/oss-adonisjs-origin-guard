@@ -1,6 +1,6 @@
 # Capability coverage
 
-The five rows map observable package or host actions to their stories at the [reviewed source revision](README.md). The five existing story IDs and paths carry forward from the previous review.
+The five rows map observable package or host actions to their stories at the [reviewed source revision](README.md). All five existing story IDs and paths carry forward from the previous review.
 
 | Story                                                    | Action                                                                                                         | Access                                                                           | Status   | Catalogue |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------- | --------- |
