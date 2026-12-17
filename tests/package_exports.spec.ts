@@ -1,7 +1,7 @@
 // The middleware's container decorator reads metadata, as in an application that preloads it.
 import 'reflect-metadata'
 import { rejects } from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { test } from '@japa/runner'
 import { publicExports } from '../bin/helpers/package_contents.ts'
 
@@ -28,6 +28,11 @@ const runtimeNames: Record<string, string[]> = {
 
 if (process.env.TEST_BUILT_EXPORTS === '1') {
   test.group('built package exports', () => {
+    test('build excludes tests and tooling directories', ({ assert }) => {
+      const entries = readdirSync(new URL('../build/', import.meta.url))
+      for (const directory of ['tests', 'bin']) assert.notInclude(entries, directory)
+    })
+
     test('declares exactly the public export map', ({ assert }) => {
       assert.deepEqual(exportsMap, publicExports)
       assert.sameMembers(Object.keys(runtimeNames), Object.keys(publicExports))

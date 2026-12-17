@@ -10,6 +10,8 @@ import { isTrustedUnsafeOrigin } from './origin_check.ts'
 import { isSerializedOrigin } from './origins.ts'
 import type { OriginGuardConfig } from './types.ts'
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 /** Refuses unsafe requests whose headers do not establish a trusted write origin. */
 @inject()
 export default class OriginGuardMiddleware {
@@ -41,7 +43,7 @@ export default class OriginGuardMiddleware {
 
   /** Continues safe methods and unsafe requests from a trusted origin, or throws a 403. */
   async handle({ request }: HttpContext, next: NextFn) {
-    if (['GET', 'HEAD', 'OPTIONS'].includes(request.method())) return next()
+    if (SAFE_METHODS.has(request.method())) return next()
 
     if (
       !isTrustedUnsafeOrigin(
