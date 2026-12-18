@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.8.3 - 2026-12-17
+
+- Align the origin checks documentation with the middleware's actual request handling.
+- Update the user-story catalogue to reflect the current package behavior.
+- Align local checks and development dependencies, pin the suite verifier, and verify packed build outputs and consumer compatibility when build configuration changes.
+- Limit declaration output to package sources.
 
 ## 0.8.2 - 2026-12-11
 

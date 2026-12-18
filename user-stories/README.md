@@ -1,6 +1,6 @@
 # User story catalogue
 
-Describes the package entry points, host integration, boot checks and request decisions for five public actions at reviewed source revision `fdac38e504a5cf4c18ece328379157cf9fb109e9` (`main`, package v0.8.1). The previously reviewed revision `78b3bed` remains the baseline for unchanged request behavior.
+Reviewed source: [`cf1d291ba00c8575593e14881f5c88cbd20d2fc8`](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/commit/cf1d291ba00c8575593e14881f5c88cbd20d2fc8) (`main`, package v0.8.2). All five stories carry forward from [`fdac38e5`](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/commit/fdac38e504a5cf4c18ece328379157cf9fb109e9) (v0.8.1). The [middleware](US-ORIGIN-01-refuse-cross-site-writes.md) still checks the method exactly against `GET`, `HEAD` and `OPTIONS` before reading the origin headers.
 
 ## Index
 

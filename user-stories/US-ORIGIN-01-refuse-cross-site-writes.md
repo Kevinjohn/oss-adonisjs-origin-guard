@@ -59,7 +59,7 @@ flowchart TD
     P["OriginGuardMiddleware reads origin_guard from the injected Config"] --> X{"Configuration present and serialized?"}
     X -->|No| W["throw RuntimeException naming the missing config or key"]
     X -->|Yes| A["OriginGuardMiddleware.handle(ctx, next)"]
-    A --> B{"request.method() is GET, HEAD or OPTIONS?"}
+    A --> B{"SAFE_METHODS.has(request.method())? (GET, HEAD or OPTIONS)"}
     B -->|Yes| N["return next()"]
     B -->|No| R["Read origin and sec-fetch-site via request.header"]
     R --> C["isTrustedUnsafeOrigin({ origin, fetchSite }, config)"]

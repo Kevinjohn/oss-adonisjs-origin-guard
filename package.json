@@ -1,7 +1,7 @@
 {
   "name": "@kevinjohn/adonisjs-origin-guard",
   "description": "Bare-origin parsing, header-based origin-check middleware for cross-site writes and a private-peer check for AdonisJS 7",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "engines": {
     "node": ">=24.0.0"
   },
@@ -41,7 +41,7 @@
     "check": "pnpm format:check && pnpm typecheck && pnpm test",
     "check:changed": "node --import=@poppinss/ts-exec --enable-source-maps bin/check_changed.ts",
     "precompile": "pnpm lint",
-    "compile": "tsdown && tsc --emitDeclarationOnly --declaration",
+    "compile": "tsdown && tsc -p tsconfig.build.json --emitDeclarationOnly --declaration",
     "build": "pnpm compile",
     "docs:check": "node --import=@poppinss/ts-exec --enable-source-maps bin/docs_check.ts",
     "docs:api": "typedoc",
@@ -91,20 +91,20 @@
   "devDependencies": {
     "@adonisjs/assembler": "^8.6.0",
     "@adonisjs/core": "^7.0.1",
-    "@adonisjs/eslint-config": "^3.0.0",
-    "@adonisjs/prettier-config": "^1.4.5",
+    "@adonisjs/eslint-config": "^3.1.0",
+    "@adonisjs/prettier-config": "^1.5.0",
     "@adonisjs/tsconfig": "^2.0.0",
     "@japa/assert": "^4.2.0",
     "@japa/expect-type": "^2.0.4",
     "@japa/file-system": "^3.0.0",
-    "@japa/runner": "^5.3.0",
+    "@japa/runner": "^5.4.0",
     "@poppinss/ts-exec": "^1.5.2",
     "@types/node": "^24.0.0",
     "c8": "^12.0.0",
-    "eslint": "^10.16.0",
-    "prettier": "^3.8.1",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
     "reflect-metadata": "^0.2.2",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.10",
     "typedoc": "^0.28.20",
     "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "^5.9.3",
@@ -148,5 +148,5 @@
     ]
   },
   "prettier": "@adonisjs/prettier-config",
-  "packageManager": "pnpm@11.23.0"
+  "packageManager": "pnpm@11.29.1"
 }
