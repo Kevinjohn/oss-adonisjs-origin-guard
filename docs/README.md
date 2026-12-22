@@ -17,5 +17,5 @@ boundaries and the generated public API.
 
 - [Package README](../README.md)
 - [Integration decisions](../DECISIONS.md)
-- [Security policy](../SECURITY.md)
+- [Security policy](../.github/SECURITY.md)
 - [Changelog](../CHANGELOG.md)
