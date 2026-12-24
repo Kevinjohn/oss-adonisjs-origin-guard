@@ -5,7 +5,7 @@
 [![Node.js 24.11.1+](https://img.shields.io/badge/node-%3E%3D24.11.1-339933)](package.json)
 [![AdonisJS 7](https://img.shields.io/badge/AdonisJS-7-5a45ff)](https://adonisjs.com)
 
-> Pre-release (`0.8.3`). Installed from GitHub releases; not published to npm.
+> Pre-release (`0.8.4`). Installed from GitHub releases; not published to npm.
 
 Origin and proxy-peer security for AdonisJS 7 applications:
 
@@ -33,10 +33,10 @@ checks requests in the server middleware stack, after CORS and before the Vite d
 
 Requires Node.js 24.11.1+, `@adonisjs/core ^7.0.0` and `@adonisjs/assembler` (dev dependency for
 configure)
-([0.8.3 release notes](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/tag/v0.8.3)):
+([0.8.4 release notes](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/tag/v0.8.4)):
 
 ```sh
-pnpm add https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.3/kevinjohn-adonisjs-origin-guard-0.8.3.tgz
+pnpm add https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.8.4/kevinjohn-adonisjs-origin-guard-0.8.4.tgz
 node ace configure @kevinjohn/adonisjs-origin-guard
 ```
 

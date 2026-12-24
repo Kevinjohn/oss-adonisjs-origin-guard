@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.8.4 - 2026-12-24
 
 - Require Node.js 24.11.1 or later.
+- State the exact Node.js floor in the contributor and API guides.
 
 ## 0.8.3 - 2026-12-17
 
