@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Require Node.js 24.11.1 or later.
+
 ## 0.8.3 - 2026-12-17
 
 - Align the origin checks documentation with the middleware's actual request handling.

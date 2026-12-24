@@ -1,7 +1,7 @@
 # Getting started
 
 Origin Guard checks unsafe requests using the browser's `Origin` and `Sec-Fetch-Site` headers. It
-does not issue CSRF tokens. Use Node.js 24 or newer, AdonisJS core `^7.0.0`, and install the
+does not issue CSRF tokens. Use Node.js 24.11.1 or newer, AdonisJS core `^7.0.0`, and install the
 pre-release package from the release archive described in the [package README](../../README.md#install).
 
 ## Install and configure
