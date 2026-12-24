@@ -15,7 +15,7 @@ how these exports are used.
 
 ## Generate and preview the API reference
 
-From the repository root with Node.js 24 and pnpm, install the locked dependencies and start
+From the repository root with Node.js 24 (24.11.1 or later) and pnpm, install the locked dependencies and start
 the local documentation server.
 
 ```sh
