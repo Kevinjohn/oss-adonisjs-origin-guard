@@ -170,10 +170,12 @@ function assertOnlyFormatCommand(log: string): void {
 
 test('command log assertions reject later lint and typecheck invocations', () => {
   for (const command of ['lint', 'typecheck']) {
-    assert.throws(() =>
-      assertOnlyFormatCommand(
-        `exec prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- src-trigger.ts worker.js\n${command}\n`
-      )
+    assert.throws(
+      () =>
+        assertOnlyFormatCommand(
+          `exec prettier --check --ignore-unknown --no-error-on-unmatched-pattern -- src-trigger.ts worker.js\n${command}\n`
+        ),
+      { code: 'ERR_ASSERTION', operator: 'deepStrictEqual' }
     )
   }
 })
