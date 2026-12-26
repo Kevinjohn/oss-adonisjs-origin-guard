@@ -1,3 +1,4 @@
+import { rejects } from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -102,7 +103,7 @@ test('release check fails before notes and output for missing, failing, or malfo
     assert.notEqual(result.code, 0, `${kind}: ${result.text}`)
     assert.equal(/ready: v/.test(result.text), false)
     assert.equal(await readFile(fixture.outputFile, 'utf8'), '')
-    await assert.rejects(() => readFile(path.join(fixture.root, 'tmp/release/notes.md')))
+    await rejects(readFile(path.join(fixture.root, 'tmp/release/notes.md')), { code: 'ENOENT' })
   }
 }).timeout(30_000)
 

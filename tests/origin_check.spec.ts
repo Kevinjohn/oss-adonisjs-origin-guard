@@ -10,6 +10,7 @@ import {
   E_ORIGIN_GUARD_REJECTED,
   OriginGuardRejectedException,
   errors,
+  isPrivatePeer,
   isTrustedUnsafeOrigin,
 } from '../index.ts'
 import OriginGuardMiddleware from '../src/origin_guard_middleware.ts'
@@ -74,14 +75,19 @@ const cases: { name: string; headers: Record<string, string>; trusted: boolean }
   },
 ]
 
-function makeRequestContext(method: string, headers: Record<string, string>) {
+function makeRequestContext(method: string, headers: Record<string, string>, peer?: string) {
   const req = new IncomingMessage(new Socket())
+  if (peer) Object.defineProperty(req.socket, 'remoteAddress', { value: peer })
   req.method = method
   req.url = '/heroes'
   req.headers = headers
   const res = new ServerResponse(req)
   return new HttpContextFactory()
-    .merge({ request: new RequestFactory().merge({ req, res }).create() })
+    .merge({
+      request: new RequestFactory()
+        .merge({ req, res, config: { trustProxy: isPrivatePeer } })
+        .create(),
+    })
     .create()
 }
 
@@ -208,6 +214,45 @@ test.group('OriginGuardMiddleware', () => {
       }
     })
 
+  test('forwarding by {peer} never changes the configured origin')
+    .with([
+      { peer: '172.31.255.255', trusted: true },
+      { peer: '172.32.0.0', trusted: false },
+      { peer: '::ffff:192.168.255.255', trusted: true },
+      { peer: '::ffff:192.169.0.0', trusted: false },
+      { peer: 'fc00::', trusted: true },
+      { peer: 'fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', trusted: true },
+      { peer: 'fe00::', trusted: false },
+    ])
+    .run(async ({ assert }, { peer, trusted }) => {
+      const headers = {
+        'host': 'internal.example',
+        'x-forwarded-host': 'other.example',
+        'x-forwarded-proto': 'https',
+        'x-forwarded-for': '203.0.113.1',
+        'sec-fetch-site': 'same-origin',
+      }
+      const ctx = makeRequestContext('POST', { ...headers, origin: 'https://other.example' }, peer)
+      assert.equal(ctx.request.host(), trusted ? 'other.example' : 'internal.example')
+      assert.equal(ctx.request.protocol(), trusted ? 'https' : 'http')
+      assert.equal(ctx.request.ip(), trusted ? '203.0.113.1' : peer)
+
+      let writes = 0
+      const write = async () => {
+        writes++
+      }
+      const error = await middleware.handle(ctx, write).catch((caught: unknown) => caught)
+      assert.instanceOf(error, E_ORIGIN_GUARD_REJECTED)
+      assert.equal((error as OriginGuardRejectedException).code, 'E_ORIGIN_GUARD_REJECTED')
+      assert.equal((error as OriginGuardRejectedException).status, 403)
+      assert.equal(writes, 0)
+      await middleware.handle(
+        makeRequestContext('POST', { ...headers, origin: config.publicOrigin }, peer),
+        write
+      )
+      assert.equal(writes, 1)
+    })
+
   test('lets {$self} through without checking headers')
     .with(['GET', 'HEAD', 'OPTIONS'])
     .run(async ({ assert }, method) => {
@@ -226,13 +271,14 @@ test.group('OriginGuardMiddleware', () => {
     .run(async ({ assert }, method) => {
       const ctx = makeRequestContext(method, { origin: 'https://lexcorp.example' })
       let reached = false
-      await assert.rejects(
-        () =>
-          middleware.handle(ctx, async () => {
-            reached = true
-          }),
-        E_ORIGIN_GUARD_REJECTED
-      )
+      const error = await middleware
+        .handle(ctx, async () => {
+          reached = true
+        })
+        .catch((caught: unknown) => caught)
+      assert.instanceOf(error, E_ORIGIN_GUARD_REJECTED)
+      assert.equal((error as OriginGuardRejectedException).status, 403)
+      assert.equal((error as OriginGuardRejectedException).code, 'E_ORIGIN_GUARD_REJECTED')
       assert.isFalse(reached)
     })
 })
