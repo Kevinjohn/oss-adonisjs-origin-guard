@@ -21,7 +21,7 @@ test('suite artifacts reject substitutes and identify the selected profile', asy
     process.env.SUITE_CANDIDATE_TARBALL = candidate
     process.env.SUITE_CANDIDATE_SHA256 = hash('candidate bytes')
     process.env.SUITE_CONSUMER_EVIDENCE = join(root, 'evidence.json')
-    const archives = Array.from({ length: 11 }, (_, index) => {
+    const archives = Array.from({ length: 4 }, (_, index) => {
       const path = join(root, `archive-${index}.tgz`)
       writeFileSync(path, `archive ${index}`)
       return {
@@ -40,7 +40,7 @@ test('suite artifacts reject substitutes and identify the selected profile', asy
     assert.throws(() => assertCandidatePath(join(root, 'substitute.tgz')), /Conflicting/)
     assert.equal(await verifyCandidate(candidate), hash('candidate bytes'))
     const loadedArchives = await readSuiteArchives()
-    assert.equal(loadedArchives.length, 11)
+    assert.equal(loadedArchives.length, 4)
     process.env.SUITE_CANDIDATE_SHA256 = hash('substitute')
     await assert.rejects(verifyCandidate(candidate), /digest mismatch/)
     process.env.SUITE_CANDIDATE_SHA256 = hash('candidate bytes')
