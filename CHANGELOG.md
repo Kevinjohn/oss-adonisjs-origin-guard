@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Move the guides and generated API reference to Astro Starlight. The documentation build checks
+  local links, assets and heading anchors in the downloadable site.
+
 ## 0.8.5 - 2026-12-26
 
 - Extend the tests for forwarded requests at private proxy boundaries. The published code is unchanged.
