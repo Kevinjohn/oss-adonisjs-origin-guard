@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.5 - 2026-12-26
+
+- Extend the tests for forwarded requests at private proxy boundaries. The published code is unchanged.
+
 ## 0.8.4 - 2026-12-24
 
 - Require Node.js 24.11.1 or later.
