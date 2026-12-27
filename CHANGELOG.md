@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.8.6 - 2026-12-27
 
 - Move the guides and generated API reference to Astro Starlight. The documentation build checks
-  local links, assets and heading anchors in the downloadable site.
+  local links, assets and heading anchors in the downloadable site. The published code
+  is unchanged.
 
 ## 0.8.5 - 2026-12-26
 
