@@ -23,6 +23,6 @@ pnpm install --frozen-lockfile
 pnpm docs:dev
 ```
 
-Open the URL VitePress prints and choose **API** in the top navigation. To generate the API
+Open the URL Astro prints and choose **Generated API** in the sidebar. To generate the API
 reference and build the static site, run `pnpm docs:build`. The built site serves the generated
 API at `/reference/api/` under its configured base path.
