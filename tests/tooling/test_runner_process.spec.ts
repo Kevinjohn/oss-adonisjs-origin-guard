@@ -28,7 +28,7 @@ async function runSelection(
   return result
 }
 
-test('the real runner rejects skipped-only, todo-only, and empty selections', async ({
+test('the real runner rejects skipped-only, todo-only, mixed, and empty selections', async ({
   assert,
   cleanup,
 }) => {
@@ -47,6 +47,13 @@ test('the real runner rejects skipped-only, todo-only, and empty selections', as
   assert.equal(todo.code, 1, todo.text)
   assert.match(todo.text, /TODO_FIXTURE_LOADED/)
   assert.match(todo.text, /No tests executed/)
+
+  const mixed = await runSelection(
+    `import { test } from '@japa/runner'\ntest('passing fixture body', () => {})\ntest('skipped fixture body', () => {}).skip()\n`,
+    cleanup
+  )
+  assert.equal(mixed.code, 1, mixed.text)
+  assert.match(mixed.text, /Unexpected test results: 1 skipped, 0 todo/)
 
   const empty = await runSelection(undefined, cleanup)
   assert.equal(empty.code, 1, empty.text)
