@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 - 2026-12-28
 
 - Add `parseProxyTrust(value, variable?)` and `createTrustProxy(setting)` for AdonisJS's `trustProxy`
   option. A setting is `off`, `loopback`, `private` or a comma-separated list of literal IPv4 and
