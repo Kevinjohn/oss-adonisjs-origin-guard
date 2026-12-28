@@ -37,7 +37,7 @@ function parseRange(entry: string): AddressRange | undefined {
 
 function parseRanges(entries: readonly string[], variable: string): AddressRange[] {
   return entries.map((entry, index) => {
-    const range = parseRange(entry)
+    const range = parseRange(entry.trim())
     if (!range) {
       throw new InvalidArgumentsException(
         `${variable} must be off, loopback, private or a comma-separated list of IP addresses and CIDR ranges: invalid entry at position ${index + 1}`
@@ -78,8 +78,8 @@ export function parseProxyTrust(
 /**
  * Creates the predicate for AdonisJS's `trustProxy` option. `off` trusts no peer, `loopback` trusts
  * 127/8 and `::1`, `private` is `isPrivatePeer`, and a list trusts exactly its addresses and ranges.
- * IPv4 entries match IPv4-mapped IPv6 peers, and an IPv6 range never matches an IPv4 peer. A peer
- * that is not an IP address is not trusted. Addresses do not prove a proxy's identity: restrict
+ * IPv4 and IPv4-mapped IPv6 are the same address, in an entry or a peer, and any other IPv6 range
+ * never matches an IPv4 peer. A peer that is not an IP address is not trusted. Addresses do not prove a proxy's identity: restrict
  * network access to the trusted peers.
  * @throws InvalidArgumentsException when a list has an entry `parseProxyTrust` refuses.
  *
@@ -94,7 +94,9 @@ export function parseProxyTrust(
  * })
  * ```
  */
-export function createTrustProxy(setting: ProxyTrustSetting): (address: string) => boolean {
+export function createTrustProxy(
+  setting: ProxyTrustSetting | readonly string[]
+): (address: string) => boolean {
   if (setting === 'off') return () => false
   if (setting === 'private') return isPrivatePeer
 

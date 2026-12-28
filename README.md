@@ -112,9 +112,10 @@ export const http = defineConfig({
 | `private`                   | The loopback and private ranges `isPrivatePeer` recognises |
 | `10.0.0.4, 2001:db8:1::/48` | Exactly the listed addresses and CIDR ranges               |
 
-IPv4 entries also match IPv4-mapped IPv6 peers such as `::ffff:10.0.0.4`. An IPv6 range never matches
-an IPv4 peer. Range names such as `uniquelocal`, dotted netmasks, IPv6 zone identifiers, blank entries
-and `/0` stop the application at boot.
+IPv4 and IPv4-mapped IPv6 count as the same address: `10.0.0.4` and `::ffff:10.0.0.4` match each other.
+Any other IPv6 range never matches an IPv4 peer. Range names such as `uniquelocal`, dotted netmasks,
+IPv6 zone identifiers, blank list entries, `/0` and IPv4-mapped prefixes below `/97` stop the
+application at boot.
 
 ## Refuse cross-site writes
 

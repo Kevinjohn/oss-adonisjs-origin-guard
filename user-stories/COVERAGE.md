@@ -12,6 +12,7 @@ The five rows map observable package or host actions to their stories at the [re
 
 Public exports mapped: `isTrustedUnsafeOrigin`, `OriginGuardConfig`, `UnsafeRequestHeaders`, `E_ORIGIN_GUARD_REJECTED` / `OriginGuardRejectedException` and the
 `errors` namespace (US-ORIGIN-01), `resolvePublicOrigin` and `PublicOrigin` (US-ORIGIN-02), `parseOrigins`
-(US-ORIGIN-03), `isPrivatePeer`, `parseProxyTrust` and `createTrustProxy` (US-ORIGIN-04), `configure`, `stubsRoot`, `defineConfig`,
+(US-ORIGIN-03), `isPrivatePeer`, `parseProxyTrust`, `createTrustProxy` and
+`ProxyTrustSetting` (US-ORIGIN-04), `configure`, `stubsRoot`, `defineConfig`,
 `OriginGuardOptions` and the default middleware class under `./origin_guard_middleware`
 (US-ORIGIN-05). The root and `./types` expose the public types.

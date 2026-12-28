@@ -1,5 +1,6 @@
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Socket } from 'node:net'
+import { InvalidArgumentsException } from '@adonisjs/core/exceptions'
 import { defineConfig } from '@adonisjs/core/http'
 import { RequestFactory } from '@adonisjs/core/factories/http'
 import { test } from '@japa/runner'
@@ -48,11 +49,22 @@ test.group('parseProxyTrust', () => {
   test('refuses {$self}')
     .with(invalidEntries)
     .run(({ assert }, entry) => {
-      assert.throws(
-        () => parseProxyTrust(`10.0.0.4,${entry}`, 'TRUST_PROXY'),
-        'TRUST_PROXY must be off, loopback, private or a comma-separated list of IP addresses and CIDR ranges: invalid entry at position 2'
-      )
-      assert.throws(() => createTrustProxy([entry]), /^Proxy trust setting must be .+ position 1$/)
+      for (const [variable, position, run] of [
+        ['TRUST_PROXY', 2, () => parseProxyTrust(`10.0.0.4,${entry}`, 'TRUST_PROXY')],
+        ['Proxy trust setting', 1, () => createTrustProxy([entry])],
+      ] as const) {
+        let thrown: unknown
+        try {
+          run()
+        } catch (error) {
+          thrown = error
+        }
+        assert.instanceOf(thrown, InvalidArgumentsException)
+        assert.equal(
+          (thrown as InvalidArgumentsException).message,
+          `${variable} must be off, loopback, private or a comma-separated list of IP addresses and CIDR ranges: invalid entry at position ${position}`
+        )
+      }
     })
 
   test('refuses a blank setting and a named setting inside a list', ({ assert }) => {
@@ -65,6 +77,7 @@ test.group('parseProxyTrust', () => {
 test.group('createTrustProxy', () => {
   const cases: { setting: ProxyTrustSetting; trusted: string[]; refused: string[] }[] = [
     { setting: 'off', trusted: [], refused: ['127.0.0.1', '::1', '10.0.0.1'] },
+    { setting: [' ::1 '], trusted: ['::1'], refused: ['::2'] },
     { setting: [], trusted: [], refused: ['127.0.0.1', '::1', '10.0.0.1'] },
     {
       setting: 'loopback',
@@ -103,6 +116,11 @@ test.group('createTrustProxy', () => {
       }
     })
   }
+
+  test('takes a readonly list', ({ assert }) => {
+    const peers = ['10.0.0.4'] as const
+    assert.isTrue(createTrustProxy(peers)('10.0.0.4'))
+  })
 
   test('private is isPrivatePeer', ({ assert }) => {
     assert.strictEqual(createTrustProxy('private'), isPrivatePeer)

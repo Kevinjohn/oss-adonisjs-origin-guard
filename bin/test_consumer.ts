@@ -172,19 +172,23 @@ import type { NextFn } from '@adonisjs/core/types/http'
 import {
   configure,
   defineConfig,
+  createTrustProxy,
   stubsRoot,
   isPrivatePeer,
   isTrustedUnsafeOrigin,
   parseOrigins,
+  parseProxyTrust,
   resolvePublicOrigin,
   type OriginGuardConfig,
   type OriginGuardOptions,
+  type ProxyTrustSetting,
   type PublicOrigin,
   type UnsafeRequestHeaders,
 } from '${packageName}'
 import type {
   OriginGuardConfig as SubpathConfig,
   OriginGuardOptions as SubpathOptions,
+  ProxyTrustSetting as SubpathTrust,
   PublicOrigin as SubpathOrigin,
   UnsafeRequestHeaders as SubpathHeaders,
 } from '${packageName}/types'
@@ -212,6 +216,9 @@ assert.equal(isTrustedUnsafeOrigin({ origin: 'https://evil.example' }, config), 
 assert.equal(sameOrigin.origin, publicOrigin.origin)
 assert.deepEqual(parseOrigins('https://a.example,https://b.example'), ['https://a.example', 'https://b.example'])
 assert.equal(isPrivatePeer('10.0.0.1'), true)
+const trust: ProxyTrustSetting = parseProxyTrust('10.0.0.0/8', 'TRUST_PROXY')
+const sameTrust: SubpathTrust = trust
+assert.equal(createTrustProxy(sameTrust)('::ffff:10.0.0.1'), true)
 
 const middleware: { handle(context: HttpContext, next: NextFn): Promise<unknown> } =
   new OriginGuardMiddleware(new Config({ origin_guard: config }))

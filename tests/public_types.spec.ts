@@ -4,9 +4,14 @@ import type { NextFn } from '@adonisjs/core/types/http'
 import { test } from '@japa/runner'
 import type { OriginGuardConfig as RootOriginGuardConfig } from '@kevinjohn/adonisjs-origin-guard'
 import type { OriginGuardOptions as RootOriginGuardOptions } from '@kevinjohn/adonisjs-origin-guard'
+import type { ProxyTrustSetting as RootProxyTrustSetting } from '@kevinjohn/adonisjs-origin-guard'
 import type { defineConfig } from '@kevinjohn/adonisjs-origin-guard'
 import type OriginGuardMiddleware from '@kevinjohn/adonisjs-origin-guard/origin_guard_middleware'
-import type { OriginGuardConfig, OriginGuardOptions } from '@kevinjohn/adonisjs-origin-guard/types'
+import type {
+  OriginGuardConfig,
+  OriginGuardOptions,
+  ProxyTrustSetting,
+} from '@kevinjohn/adonisjs-origin-guard/types'
 
 test('public config and middleware types remain available to consumers', ({ expectTypeOf }) => {
   expectTypeOf<OriginGuardOptions>().toEqualTypeOf<{
@@ -20,6 +25,9 @@ test('public config and middleware types remain available to consumers', ({ expe
   }>()
   expectTypeOf<RootOriginGuardConfig>().toEqualTypeOf<OriginGuardConfig>()
   expectTypeOf<RootOriginGuardOptions>().toEqualTypeOf<OriginGuardOptions>()
+
+  expectTypeOf<ProxyTrustSetting>().toEqualTypeOf<'off' | 'loopback' | 'private' | string[]>()
+  expectTypeOf<RootProxyTrustSetting>().toEqualTypeOf<ProxyTrustSetting>()
 
   expectTypeOf<typeof defineConfig>().parameter(0).toEqualTypeOf<OriginGuardOptions>()
   expectTypeOf<typeof defineConfig>().returns.toEqualTypeOf<OriginGuardConfig>()
