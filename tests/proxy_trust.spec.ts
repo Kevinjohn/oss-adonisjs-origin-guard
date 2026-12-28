@@ -41,8 +41,8 @@ test.group('parseProxyTrust', () => {
 
   test('lists literal addresses and decimal prefixes', ({ assert }) => {
     assert.deepEqual(
-      parseProxyTrust('10.0.0.4, 172.18.0.0/16,::1,2001:DB8::/32,::ffff:10.0.0.0/104'),
-      ['10.0.0.4', '172.18.0.0/16', '::1', '2001:DB8::/32', '::ffff:10.0.0.0/104']
+      parseProxyTrust('10.0.0.4/32, 172.18.0.0/16,::1/128,2001:DB8::/32,::ffff:10.0.0.0/104'),
+      ['10.0.0.4/32', '172.18.0.0/16', '::1/128', '2001:DB8::/32', '::ffff:10.0.0.0/104']
     )
   })
 
@@ -93,6 +93,12 @@ test.group('createTrustProxy', () => {
       setting: ['::ffff:10.0.0.4', '::ffff:172.18.0.0/112'],
       trusted: ['10.0.0.4', '::ffff:10.0.0.4', '172.18.255.1'],
       refused: ['10.0.0.5', '172.19.0.1', '::1'],
+    },
+    {
+      // The widest prefix an IPv4-mapped range may have: half of IPv4.
+      setting: ['::ffff:10.0.0.0/97'],
+      trusted: ['10.0.0.1', '127.255.255.255', '::ffff:10.0.0.1'],
+      refused: ['128.0.0.0', '::1'],
     },
     {
       setting: ['2001:db8::/32'],

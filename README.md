@@ -91,8 +91,8 @@ against the deployment's proxy addresses and network access controls before trus
 headers. `isPrivatePeer` identifies address ranges only. On shared networks, unrelated workloads can
 also have private addresses.
 
-`parseProxyTrust` reads the setting from your own environment variable and `createTrustProxy` turns
-it into the `trustProxy` callback:
+`parseProxyTrust` checks the value of your own environment variable and `createTrustProxy` turns the
+result into the `trustProxy` callback:
 
 ```ts
 // config/app.ts

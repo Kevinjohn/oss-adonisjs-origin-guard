@@ -34,7 +34,7 @@ export const http = defineConfig({
 ```
 
 The setting is `off`, `loopback`, `private`, or a comma-separated list of literal IPv4 and IPv6
-addresses, each with an optional decimal prefix. A list is the narrowest choice when the proxy has a
+addresses, each with an optional decimal prefix without leading zeros. A list is the narrowest choice when the proxy has a
 known address. Any other entry, including a range name, a dotted netmask, an IPv6 zone identifier, a
 `/0` prefix or an IPv4-mapped prefix below `/97`, throws while the configuration loads. The error names the setting and the entry's
 position, not its value. A listed link-local address matches on every network interface.
