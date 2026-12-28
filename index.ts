@@ -11,9 +11,11 @@ export * as errors from './src/errors.ts'
 export { parseOrigins, resolvePublicOrigin } from './src/origins.ts'
 export { isTrustedUnsafeOrigin } from './src/origin_check.ts'
 export { isPrivatePeer } from './src/private_peer.ts'
+export { createTrustProxy, parseProxyTrust } from './src/proxy_trust.ts'
 export type {
   OriginGuardConfig,
   OriginGuardOptions,
+  ProxyTrustSetting,
   PublicOrigin,
   UnsafeRequestHeaders,
 } from './src/types.ts'

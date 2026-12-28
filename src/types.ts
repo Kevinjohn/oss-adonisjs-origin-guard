@@ -40,3 +40,9 @@ export interface PublicOrigin {
   origin: string
   secure: boolean
 }
+
+/**
+ * Which peers may supply forwarded headers: none, loopback, loopback and private networks, or the
+ * listed literal IP addresses and CIDR ranges.
+ */
+export type ProxyTrustSetting = 'off' | 'loopback' | 'private' | string[]

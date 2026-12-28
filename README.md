@@ -12,6 +12,7 @@ Origin and proxy-peer security for AdonisJS 7 applications:
 - Header-based cross-site write protection (`Origin` and `Sec-Fetch-Site`)
 - Strict bare-origin parsing and boot-time validation
 - Private-network address checks for proxy peers (`isPrivatePeer`)
+- Proxy trust settings for AdonisJS's `trustProxy` (`parseProxyTrust`, `createTrustProxy`)
 
 Origin Guard uses the `Origin` and `Sec-Fetch-Site` headers that browsers can send to reject
 cross-site writes without issuing CSRF form tokens. It validates configured origins at boot and
@@ -90,6 +91,35 @@ against the deployment's proxy addresses and network access controls before trus
 headers. `isPrivatePeer` identifies address ranges only. On shared networks, unrelated workloads can
 also have private addresses.
 
+`parseProxyTrust` checks the value of your own environment variable and `createTrustProxy` turns the
+result into the `trustProxy` callback:
+
+```ts
+// config/app.ts
+import env from '#start/env'
+import { defineConfig } from '@adonisjs/core/http'
+import { createTrustProxy, parseProxyTrust } from '@kevinjohn/adonisjs-origin-guard'
+
+export const http = defineConfig({
+  trustProxy: createTrustProxy(parseProxyTrust(env.get('TRUST_PROXY', 'off'), 'TRUST_PROXY')),
+})
+```
+
+Declare `TRUST_PROXY: Env.schema.string.optional()` in `start/env.ts`, so a blank value also falls back
+to `off`.
+
+| Setting                     | Trusted peers                                              |
+| --------------------------- | ---------------------------------------------------------- |
+| `off`                       | None                                                       |
+| `loopback`                  | `127.0.0.0/8` and `::1`                                    |
+| `private`                   | The loopback and private ranges `isPrivatePeer` recognises |
+| `10.0.0.4, 2001:db8:1::/48` | Exactly the listed addresses and CIDR ranges               |
+
+IPv4 and IPv4-mapped IPv6 count as the same address: `10.0.0.4` and `::ffff:10.0.0.4` match each other.
+Any other IPv6 range never matches an IPv4 peer. Range names such as `uniquelocal`, dotted netmasks,
+IPv6 zone identifiers, blank list entries, `/0` and IPv4-mapped prefixes below `/97` stop the
+application at boot.
+
 ## Refuse cross-site writes
 
 | Unsafe request headers                                      | Outcome                                   |
@@ -112,7 +142,8 @@ another spelling, such as a `www` host or a different port, belongs in
 ## Package API
 
 Import `defineConfig`, `parseOrigins`, `resolvePublicOrigin`,
-`isTrustedUnsafeOrigin` and `isPrivatePeer` from the package root. Import the rejection exception as
+`isTrustedUnsafeOrigin`, `isPrivatePeer`, `parseProxyTrust` and `createTrustProxy` from the package
+root. Import the rejection exception as
 `OriginGuardRejectedException` or `E_ORIGIN_GUARD_REJECTED` from the package root, or through the
 `errors` namespace:
 

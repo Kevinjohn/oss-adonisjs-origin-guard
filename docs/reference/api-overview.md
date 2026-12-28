@@ -9,7 +9,8 @@
 The package root exports the [configuration helper](../../src/define_config.ts),
 [origin parsing helpers](../../src/origins.ts),
 [header decision helper](../../src/origin_check.ts),
-[private peer classifier](../../src/private_peer.ts) and
+[private peer classifier](../../src/private_peer.ts),
+[proxy trust helpers](../../src/proxy_trust.ts) and
 [rejection exception](../../src/errors.ts). See [Configuration and errors](index.md) for
 how these exports are used.
 
