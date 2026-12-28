@@ -33,6 +33,9 @@ export const http = defineConfig({
 })
 ```
 
+Declare `TRUST_PROXY: Env.schema.string.optional()` in `start/env.ts`, so a blank value also falls
+back to `off`. Undeclared, a blank `TRUST_PROXY=` line in `.env` stops the application at boot.
+
 The setting is `off`, `loopback`, `private`, or a comma-separated list of literal IPv4 and IPv6
 addresses, each with an optional decimal prefix without leading zeros. A list is the narrowest choice when the proxy has a
 known address. Any other entry, including a range name, a dotted netmask, an IPv6 zone identifier, a

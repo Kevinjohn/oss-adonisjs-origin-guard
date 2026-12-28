@@ -53,8 +53,8 @@ function parseRanges(entries: readonly string[], variable: string): AddressRange
  * `createTrustProxy`. The application names its environment variable and chooses the default for an
  * unset one. `variable` names the setting in error messages.
  * @throws InvalidArgumentsException when an entry is blank, a range name such as `uniquelocal`, has
- * a dotted netmask, an IPv6 zone identifier, a `/0` prefix or a prefix out of range. The message
- * reports its one-based list position without echoing the entry.
+ * a dotted netmask, an IPv6 zone identifier, a `/0` prefix, an IPv4-mapped prefix below `/97` or a
+ * prefix out of range. The message reports its one-based list position without echoing the entry.
  *
  * @example
  * ```ts

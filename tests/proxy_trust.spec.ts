@@ -108,8 +108,20 @@ test.group('createTrustProxy', () => {
     {
       // An IPv6 range that covers the mapped block still trusts no IPv4 peer.
       setting: ['::/1'],
-      trusted: ['::1', '2001:db8::1'],
-      refused: ['203.0.113.5', '::ffff:203.0.113.5', '::ffff:cb00:7105', 'fd00::1'],
+      trusted: ['::1', '2001:db8::1', '::fffe:0:0'],
+      refused: [
+        '203.0.113.5',
+        '::ffff:203.0.113.5',
+        '::ffff:cb00:7105',
+        '::ffff:203.0.113.5%eth0',
+        'fd00::1',
+      ],
+    },
+    {
+      // A peer's zone identifier is ignored, so a link-local entry matches on every interface.
+      setting: ['fe80::1'],
+      trusted: ['fe80::1', 'fe80::1%eth0'],
+      refused: ['fe80::2%eth0'],
     },
   ]
 

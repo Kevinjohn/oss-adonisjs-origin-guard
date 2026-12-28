@@ -5,7 +5,7 @@
 - Add `parseProxyTrust(value, variable?)` and `createTrustProxy(setting)` for AdonisJS's `trustProxy`
   option. A setting is `off`, `loopback`, `private` or a comma-separated list of literal IPv4 and
   IPv6 addresses with optional decimal prefixes. Range names, dotted netmasks, IPv6 zone
-  identifiers and `/0` are refused. No dependency is added.
+  identifiers, `/0` and IPv4-mapped prefixes below `/97` are refused. No dependency is added.
 
 ## 0.8.6 - 2026-12-27
 
