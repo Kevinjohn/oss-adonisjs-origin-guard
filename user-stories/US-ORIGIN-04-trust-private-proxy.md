@@ -22,10 +22,10 @@ As an application operator, I want AdonisJS to trust forwarded headers from veri
 
 `parseProxyTrust(value, variable?)` and `createTrustProxy(setting)`:
 
-- `off`, `loopback` and `private` are kept as named settings. Any other value is a comma-separated list of literal IPv4 or IPv6 addresses, each with an optional decimal prefix; surrounding spaces are ignored.
+- `off`, `loopback` and `private` are kept as named settings. Any other value is a comma-separated list of literal IPv4 or IPv6 addresses, each with an optional decimal prefix without leading zeros; surrounding spaces are ignored.
 - A blank entry, range name, dotted netmask, IPv6 zone identifier, `/0`, IPv4-mapped prefix below `/97` or out-of-range prefix throws `InvalidArgumentsException` naming `variable` and the entry's position. `createTrustProxy` applies the same rules to a list passed directly.
 - The callback trusts no peer for `off`, `127.0.0.0/8` and `::1` for `loopback`, the `isPrivatePeer` ranges for `private`, and exactly the listed ranges for a list. IPv4 and IPv4-mapped IPv6 count as the same address in entries and peers; any other IPv6 range never matches an IPv4 peer. A zone identifier on a peer is ignored, as `isPrivatePeer` does. A peer that is not an IP address is not trusted.
-- The host owns the environment variable's name and the default for an unset one.
+- The host owns the environment variable's name and the default for an unset one, and declares it as an optional string so a blank value also takes the default.
 
 ## User flow
 

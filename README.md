@@ -105,6 +105,9 @@ export const http = defineConfig({
 })
 ```
 
+Declare `TRUST_PROXY: Env.schema.string.optional()` in `start/env.ts`, so a blank value also falls back
+to `off`.
+
 | Setting                     | Trusted peers                                              |
 | --------------------------- | ---------------------------------------------------------- |
 | `off`                       | None                                                       |
