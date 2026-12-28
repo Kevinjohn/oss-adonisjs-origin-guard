@@ -4,10 +4,10 @@ As an application operator, I want AdonisJS to trust forwarded headers from veri
 
 **Status:** Operator
 **Access:** Operator who controls `config/app.ts` and the proxy placement.
-**Entry:** Configure AdonisJS's `http.trustProxy` with the host's verified reverse-proxy identities. Host code can call `isPrivatePeer(address)` as an address-range check.
+**Entry:** Configure AdonisJS's `http.trustProxy` with the host's verified reverse-proxy identities. Host code can call `isPrivatePeer(address)` as an address-range check, or build the callback with `createTrustProxy(parseProxyTrust(value, variable?))`.
 **Documentation:** [Trust a proxy](../README.md#trust-a-proxy).
-**Source:** [private peer check](../src/private_peer.ts).
-**Coverage:** [Private peer tests](../tests/private_peer.spec.ts).
+**Source:** [private peer check](../src/private_peer.ts), [proxy trust setting](../src/proxy_trust.ts).
+**Coverage:** [Private peer tests](../tests/private_peer.spec.ts), [proxy trust tests](../tests/proxy_trust.spec.ts).
 
 ## Acceptance criteria
 
@@ -19,6 +19,13 @@ As an application operator, I want AdonisJS to trust forwarded headers from veri
 - Returns false for every other address, and for anything that is not an IP address. A malformed address string returns false.
 - AdonisJS checks the immediate socket peer when deciding whether to use forwarded host and protocol metadata (a TLS socket already determines HTTPS). Its client-IP lookup can walk the `X-Forwarded-For` address chain and stops at the first untrusted address. The address predicate is exercised in the package tests. AdonisJS owns forwarded-header processing.
 - Match the immediate peer against the intended proxy addresses and use network access controls to keep untrusted clients out of the accepted path. On a shared network, unrelated workloads can have private addresses. The helper establishes range membership. The host verifies proxy identity.
+
+`parseProxyTrust(value, variable?)` and `createTrustProxy(setting)`:
+
+- `off`, `loopback` and `private` are kept as named settings. Any other value is a comma-separated list of literal IPv4 or IPv6 addresses, each with an optional decimal prefix; surrounding spaces are ignored.
+- A blank entry, range name, dotted netmask, IPv6 zone identifier, `/0` or out-of-range prefix throws `InvalidArgumentsException` naming `variable` and the entry's position. `createTrustProxy` applies the same rules to a list passed directly.
+- The callback trusts no peer for `off`, `127.0.0.0/8` and `::1` for `loopback`, the `isPrivatePeer` ranges for `private`, and exactly the listed ranges for a list. IPv4 entries match IPv4-mapped IPv6 peers; an IPv6 range never matches an IPv4 peer. A peer that is not an IP address is not trusted.
+- The host owns the environment variable's name and the default for an unset one.
 
 ## User flow
 
@@ -45,4 +52,16 @@ flowchart TD
     E --> F["Return range membership to host"]
 ```
 
-**Code references:** [isPrivatePeer](../src/private_peer.ts), [host proxy configuration](../README.md#trust-a-proxy).
+```mermaid
+flowchart TD
+    A["parseProxyTrust(value, variable)"] --> B{"off, loopback or private?"}
+    B -->|Yes| C["return the named setting"]
+    B -->|No| D["parseRanges checks every list entry"]
+    D -->|Invalid entry| X["throw InvalidArgumentsException"]
+    D -->|Valid| E["return the entries"]
+    C --> F["createTrustProxy(setting)"]
+    E --> F
+    F --> G["Return a callback that checks IPv4 and IPv6 peers against their own ranges"]
+```
+
+**Code references:** [parseProxyTrust and createTrustProxy](../src/proxy_trust.ts), [isPrivatePeer](../src/private_peer.ts), [host proxy configuration](../README.md#trust-a-proxy).

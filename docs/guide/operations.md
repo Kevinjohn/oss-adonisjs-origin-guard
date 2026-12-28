@@ -20,6 +20,25 @@ import { isPrivatePeer } from '@kevinjohn/adonisjs-origin-guard'
 export const http = defineConfig({ trustProxy: isPrivatePeer })
 ```
 
+To let an operator choose the trusted peers, read a setting with `parseProxyTrust` and pass it to
+`createTrustProxy`. The application owns the environment variable's name and its default:
+
+```ts
+import env from '#start/env'
+import { defineConfig } from '@adonisjs/core/http'
+import { createTrustProxy, parseProxyTrust } from '@kevinjohn/adonisjs-origin-guard'
+
+export const http = defineConfig({
+  trustProxy: createTrustProxy(parseProxyTrust(env.get('TRUST_PROXY', 'off'), 'TRUST_PROXY')),
+})
+```
+
+The setting is `off`, `loopback`, `private`, or a comma-separated list of literal IPv4 and IPv6
+addresses, each with an optional decimal prefix. A list is the narrowest choice when the proxy has a
+known address. Any other entry, including a range name, a dotted netmask, an IPv6 zone identifier or
+a `/0` prefix, throws while the configuration loads. The error names the setting and the entry's
+position, not its value. A listed link-local address matches on every network interface.
+
 The application remains responsible for establishing which peer is the trusted proxy and for
 restricting network access to it.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add `parseProxyTrust(value, variable?)` and `createTrustProxy(setting)` for AdonisJS's `trustProxy`
+  option. A setting is `off`, `loopback`, `private` or a comma-separated list of literal IPv4 and
+  IPv6 addresses with optional decimal prefixes. Range names, dotted netmasks, IPv6 zone
+  identifiers and `/0` are refused. No dependency is added.
+
 ## 0.8.6 - 2026-12-27
 
 - Move the guides and generated API reference to Astro Starlight. The documentation build checks

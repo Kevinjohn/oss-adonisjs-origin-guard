@@ -13,7 +13,8 @@ environment-specific HTTPS policy; `defineConfig` does.
 `resolvePublicOrigin` validates one already-canonical public origin and reports whether it uses
 HTTPS. `isTrustedUnsafeOrigin` exposes the same exact header decision used by the middleware.
 `isPrivatePeer` is an address classifier for the host's `trustProxy` callback, not a proxy identity
-check.
+check. `parseProxyTrust` validates an operator's proxy trust setting and `createTrustProxy` returns
+the matching `trustProxy` callback; see [proxy trust](../guide/operations.md#proxy-trust).
 
 The middleware is exported by the package subpath
 `@kevinjohn/adonisjs-origin-guard/origin_guard_middleware`. The package root exports its configure
