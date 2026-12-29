@@ -183,6 +183,37 @@ test.group('Ace configure and AdonisJS startup', (group) => {
     )
   })
 
+  test('boots production routes and serves writes with a public HTTPS origin', ({ assert }) => {
+    const result = runFixture(appPath, ['boot.ts', 'web'], {
+      NODE_ENV: 'production',
+      ORIGIN_GUARD_PUBLIC_ORIGIN: 'https://app.example',
+      ORIGIN_GUARD_ALLOWED_ORIGINS: 'https://trusted.example',
+    })
+
+    assert.equal(result.status, 0, result.stderr)
+    assert.include(result.stdout, 'HTTP_START_REACHED')
+    assert.deepEqual(writeResults(result.stdout), {
+      foreign: refusal,
+      listed: reached,
+      public: reached,
+    })
+  })
+
+  test('rejects an insecure production public origin during application boot', ({ assert }) => {
+    const result = runFixture(appPath, ['boot.ts', 'web'], {
+      NODE_ENV: 'production',
+      ORIGIN_GUARD_PUBLIC_ORIGIN: 'http://app.example',
+      ORIGIN_GUARD_ALLOWED_ORIGINS: '',
+    })
+
+    assert.notEqual(result.status, 0)
+    assert.notInclude(result.stdout, 'HTTP_START_REACHED')
+    assert.include(
+      result.stderr,
+      'config/origin_guard.ts publicOrigin: public production origins require HTTPS'
+    )
+  })
+
   test('stops web startup for an invalid allowlist without disclosing its contents', ({
     assert,
   }) => {
