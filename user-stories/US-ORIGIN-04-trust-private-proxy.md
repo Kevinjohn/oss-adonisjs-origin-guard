@@ -11,9 +11,12 @@ As an application operator, I want AdonisJS to trust forwarded headers from veri
 
 ## Acceptance criteria
 
-| Input     | Control    | Required/default/conditions                    |
-| --------- | ---------- | ---------------------------------------------- |
-| `address` | Argument 1 | Required. The peer address AdonisJS passes in. |
+| Action               | Input      | Control                             | Required/default/conditions                                                                                      |
+| -------------------- | ---------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Check a private peer | `address`  | `isPrivatePeer(address)`            | Required string. The peer address AdonisJS passes in.                                                            |
+| Parse a setting      | `value`    | `parseProxyTrust(value, variable?)` | Required string. Named value or comma-separated address/range list.                                              |
+| Name a setting       | `variable` | `parseProxyTrust` argument 2        | Optional string; defaults to `Proxy trust setting`, used in errors.                                              |
+| Build the callback   | `setting`  | `createTrustProxy(setting)`         | Required `ProxyTrustSetting \| readonly string[]`; a direct list receives the same validation as parsed entries. |
 
 - Returns true for `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `::1` and `fc00::/7`, including IPv4-mapped IPv6 such as `::ffff:10.0.0.1`.
 - Returns false for every other address, and for anything that is not an IP address. A malformed address string returns false.
@@ -31,37 +34,40 @@ As an application operator, I want AdonisJS to trust forwarded headers from veri
 
 ```mermaid
 flowchart TD
-    A["Operator configures trustProxy for verified proxy peers and restricts network access"] --> B["Request arrives with a socket peer and optional forwarded headers"]
-    B --> C{"Host trustProxy accepts the immediate socket peer?"}
-    C -->|Yes| D["AdonisJS may use forwarded host and protocol metadata when applicable"]
-    C -->|No| E["AdonisJS uses request host and socket protocol"]
-    B --> F["When client IP is requested, AdonisJS can walk X-Forwarded-For and stop at the first untrusted address"]
+    A["Operator sets trustProxy to a named setting or peer list"] --> B{"Does the setting parse?"}
+    B -->|No| X["Startup reports the setting and invalid entry position; correct it and restart"]
+    X --> A
+    B -->|Yes| C["AdonisJS checks the immediate socket peer against the callback"]
+    C -->|Trusted| D["AdonisJS may use forwarded host and protocol metadata when applicable"]
+    C -->|Untrusted| E["AdonisJS uses request host and socket protocol"]
+    C --> F["When client IP is requested, AdonisJS can walk X-Forwarded-For and stop at the first untrusted address"]
 ```
 
 ## Code flow
 
-The host owns the proxy identity decision. This flow traces the optional package address-range check.
+The host owns the proxy identity decision and assigns the returned callback to AdonisJS's `http.trustProxy`. These flows trace the package setting parser and range checker.
 
 ```mermaid
 flowchart TD
-    P["Host code requests a range check"] --> A["isPrivatePeer(address)"]
-    A --> B["Extract dotted mapped IPv4 if matched; otherwise retain address"]
-    B --> C{"isIP(peerAddress) is 0?"}
-    C -->|Yes| D["return false"]
-    C -->|No| E["privateAddressRanges.check(peerAddress, ipv4 or ipv6)"]
-    E --> F["Return range membership to host"]
-```
-
-```mermaid
-flowchart TD
-    A["parseProxyTrust(value, variable)"] --> B{"off, loopback or private?"}
-    B -->|Yes| C["return the named setting"]
-    B -->|No| D["parseRanges checks every list entry"]
-    D -->|Invalid entry| X["throw InvalidArgumentsException"]
-    D -->|Valid| E["return the entries"]
-    C --> F["createTrustProxy(setting)"]
-    E --> F
-    F --> G["Return a callback that checks IPv4 and IPv6 peers against their own ranges"]
+    P["Host config sets http.trustProxy"] --> S["parseProxyTrust(value, variable?)"]
+    H2["Host passes a named setting or list directly"] --> C["createTrustProxy(setting)"]
+    S --> T{"off, loopback or private?"}
+    T -->|Yes| V["Return named setting"]
+    T -->|No| R["Validate every list entry and return parsed list"]
+    V --> C
+    R --> C
+    C --> OFF{"Setting is off?"}
+    OFF -->|Yes| OF["Return callback that always refuses"]
+    OFF -->|No| PR{"Setting is private?"}
+    PR -->|Yes| IP["Return isPrivatePeer callback"]
+    PR -->|No| BL["Build separate IPv4 and IPv6 BlockLists for loopback or supplied ranges"]
+    BL --> CB["Return callback for AdonisJS to call with socket peer"]
+    CB --> FAM["Resolve peer address family and check only its matching BlockList"]
+    FAM --> OUT["Return membership result to AdonisJS"]
+    H["Host calls isPrivatePeer(address) directly"] --> A["isPrivatePeer maps dotted IPv4-mapped addresses and checks IP family"]
+    A --> I["Return private-range membership to host"]
+    R -->|Invalid entry| X["throw InvalidArgumentsException naming setting and position"]
+    C -->|Invalid direct list| X
 ```
 
 **Code references:** [parseProxyTrust and createTrustProxy](../src/proxy_trust.ts), [isPrivatePeer](../src/private_peer.ts), [host proxy configuration](../README.md#trust-a-proxy).
