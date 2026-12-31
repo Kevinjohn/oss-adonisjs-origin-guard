@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 - 2026-12-31
+
+### Changed
+
+- Clarify proxy trust and origin validation. Test production origin checks at application startup.
+
 ## 0.9.0 - 2026-12-28
 
 - Add `parseProxyTrust(value, variable?)` and `createTrustProxy(setting)` for AdonisJS's `trustProxy`
