@@ -206,7 +206,7 @@ test.group('OriginGuardMiddleware', () => {
         const rejected = error as OriginGuardRejectedException
         assert.equal(rejected.status, 403)
         assert.equal(rejected.code, 'E_ORIGIN_GUARD_REJECTED')
-        ctx.response.type('html')
+        ctx.response.type('html').header('Cache-Control', 'public')
         await rejected.handle(rejected, ctx)
         assert.equal(ctx.response.getStatus(), 403)
         assert.equal(ctx.response.getHeader('cache-control'), 'no-store')

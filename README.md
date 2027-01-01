@@ -155,7 +155,7 @@ if (error instanceof errors.E_ORIGIN_GUARD_REJECTED) {
 }
 ```
 
-Without that branch the AdonisJS exception handler answers 403 with `Cache-Control: no-store` and
+Without that branch your registered AdonisJS exception handler answers 403 with `Cache-Control: no-store` and
 `{ errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }] }`. When
 `ctx.i18n` exists, the message is translated under `errors.E_ORIGIN_GUARD_REJECTED`.
 

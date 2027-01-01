@@ -47,8 +47,8 @@ restricting network access to it.
 
 ## Rejections and logs
 
-`E_ORIGIN_GUARD_REJECTED` has status 403. By default the exception sends
-`Cache-Control: no-store` and `{ errors: [{ code, message }] }`. When `ctx.i18n` exists, the message
+`E_ORIGIN_GUARD_REJECTED` has status 403. Your registered AdonisJS exception handler answers
+it with `Cache-Control: no-store` and `{ errors: [{ code, message }] }`. When `ctx.i18n` exists, the message
 is translated under `errors.E_ORIGIN_GUARD_REJECTED`. An application exception handler can intercept the exception to render its
 own JSON, Inertia or Edge response.
 
