@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** `E_ORIGIN_GUARD_REJECTED` answers `{ errors: [{ code, message }] }` instead of
+  `{ error }`, with `Cache-Control: no-store`. The message is translated under
+  `errors.E_ORIGIN_GUARD_REJECTED` when `ctx.i18n` exists. Update clients that read `error`.
+
 ## 0.9.1 - 2026-12-31
 
 ### Changed

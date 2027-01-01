@@ -47,8 +47,9 @@ restricting network access to it.
 
 ## Rejections and logs
 
-`E_ORIGIN_GUARD_REJECTED` has status 403. Its default exception handler sends a JSON body containing
-the exception message. An application exception handler can intercept the exception to render its
+`E_ORIGIN_GUARD_REJECTED` has status 403. By default the exception sends
+`Cache-Control: no-store` and `{ errors: [{ code, message }] }`. When `ctx.i18n` exists, the message
+is translated under `errors.E_ORIGIN_GUARD_REJECTED`. An application exception handler can intercept the exception to render its
 own JSON, Inertia or Edge response.
 
 The exception reports a warning with the request's `origin` and `fetchSite` values truncated to 512
