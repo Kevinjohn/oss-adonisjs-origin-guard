@@ -155,6 +155,10 @@ if (error instanceof errors.E_ORIGIN_GUARD_REJECTED) {
 }
 ```
 
+Without that branch your registered AdonisJS exception handler answers 403 with `Cache-Control: no-store` and
+`{ errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }] }`. When
+`ctx.i18n` exists, the message is translated under `errors.E_ORIGIN_GUARD_REJECTED`.
+
 ## Where to go next
 
 - [Searchable documentation](https://kevinjohn.github.io/oss-adonisjs-origin-guard/) and [documentation on GitHub](https://github.com/Kevinjohn/oss-adonisjs-origin-guard/blob/main/docs/README.md) cover installation, middleware setup, origin rules, proxy trust and the generated API reference.

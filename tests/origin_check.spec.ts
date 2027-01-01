@@ -206,10 +206,13 @@ test.group('OriginGuardMiddleware', () => {
         const rejected = error as OriginGuardRejectedException
         assert.equal(rejected.status, 403)
         assert.equal(rejected.code, 'E_ORIGIN_GUARD_REJECTED')
+        ctx.response.type('html').header('Cache-Control', 'public')
         await rejected.handle(rejected, ctx)
         assert.equal(ctx.response.getStatus(), 403)
+        assert.equal(ctx.response.getHeader('cache-control'), 'no-store')
+        assert.equal(ctx.response.getHeader('content-type'), 'application/json; charset=utf-8')
         assert.deepEqual(ctx.response.getBody(), {
-          error: 'Cross-site request rejected.',
+          errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
         })
       }
     })
@@ -308,6 +311,26 @@ test.group('OriginGuardRejectedException', () => {
     rejected.report(rejected, ctx)
     return logged
   }
+
+  test('translates the message through ctx.i18n with the English fallback', async ({ assert }) => {
+    const seen: unknown[] = []
+    const ctx = Object.assign(new HttpContextFactory().create(), {
+      i18n: {
+        t(...args: unknown[]) {
+          seen.push(args)
+          return 'Requête refusée.'
+        },
+      },
+    })
+    const error = new E_ORIGIN_GUARD_REJECTED()
+    await error.handle(error, ctx)
+    assert.equal(ctx.response.getStatus(), 403)
+    assert.equal(ctx.response.getHeader('cache-control'), 'no-store')
+    assert.deepEqual(ctx.response.getBody(), {
+      errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Requête refusée.' }],
+    })
+    assert.deepEqual(seen, [['errors.E_ORIGIN_GUARD_REJECTED', {}, 'Cross-site request rejected.']])
+  })
 
   test('reports the rejected Origin and Sec-Fetch-Site at warn', async ({ assert }) => {
     const logged = await reportRejection({

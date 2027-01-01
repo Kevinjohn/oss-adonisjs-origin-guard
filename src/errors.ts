@@ -1,12 +1,17 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import type { HttpContext } from '@adonisjs/core/http'
 
+/** The slice of `@adonisjs/i18n`'s translator the error handler uses. */
+interface Translator {
+  t(key: string, data: Record<string, unknown>, fallback: string): string
+}
+
 /**
  * Raised when an unsafe HTTP request fails origin verification (`Origin` or `Sec-Fetch-Site`).
  * Applications can catch `E_ORIGIN_GUARD_REJECTED` in their HTTP exception handler to customise
  * the response for Inertia, Edge or API clients. The default `handle()` answers every request with
- * `403` and `{ error }` JSON, bypassing status pages and content negotiation unless the application
- * intercepts `E_ORIGIN_GUARD_REJECTED`. `report()` logs the request's `Origin` and `Sec-Fetch-Site`, each cut to 512 characters,
+ * `403` and `{ errors: [{ code, message }] }` JSON, bypassing status pages and content negotiation unless
+ * the application intercepts `E_ORIGIN_GUARD_REJECTED`. `report()` logs the request's `Origin` and `Sec-Fetch-Site`, each cut to 512 characters,
  * at `warn` through the request logger, which carries `request_id`. It replaces the exception
  * handler's default report, so a handler's `context()` and `getErrorLogLevel()` overrides do not
  * apply to this exception; its `ignoreStatuses` and `ignoreCodes` still do.
@@ -30,9 +35,18 @@ export class OriginGuardRejectedException extends Exception {
     )
   }
 
-  /** Sends the rejection as JSON with the exception's 403 status. */
-  async handle(error: this, ctx: HttpContext) {
-    ctx.response.status(error.status).send({ error: error.message })
+  /**
+   * Sends the exception's 403 status, `Cache-Control: no-store` and `{ errors: [{ code, message }] }`.
+   * The message is `ctx.i18n.t('errors.<code>', {}, <English>)` when `ctx.i18n` exists.
+   */
+  async handle(error: this, ctx: HttpContext): Promise<void> {
+    const i18n = (ctx as { i18n?: Translator }).i18n
+    const message = i18n ? i18n.t(`errors.${error.code}`, {}, error.message) : error.message
+    ctx.response
+      .status(error.status)
+      .header('Cache-Control', 'no-store')
+      .type('json')
+      .json({ errors: [{ code: error.code, message }] })
   }
 }
 

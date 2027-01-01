@@ -24,8 +24,9 @@ types subpath. The generated reference includes these public exports and the mid
 ## Exception
 
 `OriginGuardRejectedException` and its `E_ORIGIN_GUARD_REJECTED` alias are available from the package
-root, as named exports and in the `errors` namespace. The default response is status 403 with
-`{ error: 'Cross-site request rejected.' }`. The application may catch this exception in its own
+root, as named exports and in the `errors` namespace. Your registered AdonisJS exception handler answers it with status 403,
+`Cache-Control: no-store` and
+`{ errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }] }`. The application may catch this exception in its own
 HTTP exception handler to choose a response format.
 
 [API overview and source links](api-overview.md).
