@@ -206,9 +206,11 @@ test.group('OriginGuardMiddleware', () => {
         const rejected = error as OriginGuardRejectedException
         assert.equal(rejected.status, 403)
         assert.equal(rejected.code, 'E_ORIGIN_GUARD_REJECTED')
+        ctx.response.type('html')
         await rejected.handle(rejected, ctx)
         assert.equal(ctx.response.getStatus(), 403)
         assert.equal(ctx.response.getHeader('cache-control'), 'no-store')
+        assert.equal(ctx.response.getHeader('content-type'), 'application/json; charset=utf-8')
         assert.deepEqual(ctx.response.getBody(), {
           errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Cross-site request rejected.' }],
         })
@@ -322,6 +324,8 @@ test.group('OriginGuardRejectedException', () => {
     })
     const error = new E_ORIGIN_GUARD_REJECTED()
     await error.handle(error, ctx)
+    assert.equal(ctx.response.getStatus(), 403)
+    assert.equal(ctx.response.getHeader('cache-control'), 'no-store')
     assert.deepEqual(ctx.response.getBody(), {
       errors: [{ code: 'E_ORIGIN_GUARD_REJECTED', message: 'Requête refusée.' }],
     })

@@ -45,6 +45,7 @@ export class OriginGuardRejectedException extends Exception {
     ctx.response
       .status(error.status)
       .header('Cache-Control', 'no-store')
+      .type('json')
       .json({ errors: [{ code: error.code, message }] })
   }
 }
