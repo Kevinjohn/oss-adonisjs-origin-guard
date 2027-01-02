@@ -7,7 +7,7 @@ pre-release package from the release archive described in the [package README](.
 ## Install and configure
 
 ```sh
-pnpm add https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.10.0/kevinjohn-adonisjs-origin-guard-0.10.0.tgz
+pnpm add https://github.com/Kevinjohn/oss-adonisjs-origin-guard/releases/download/v0.10.1/kevinjohn-adonisjs-origin-guard-0.10.1.tgz
 node ace configure @kevinjohn/adonisjs-origin-guard
 ```
 
