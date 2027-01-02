@@ -1,7 +1,7 @@
 {
   "name": "@kevinjohn/adonisjs-origin-guard",
   "description": "Bare-origin parsing, header-based origin-check middleware for cross-site writes and proxy trust helpers for AdonisJS 7",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "engines": {
     "node": ">=24.11.1"
   },
